@@ -1,0 +1,1130 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#101820">
+<title>RUN EMPIRE</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="RUN EMPIRE">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+:root{
+  --noir:#101820;--ivoire:#F4F1E8;--lime:#C7F000;
+  --surf:rgba(244,241,232,.06);--surf2:rgba(244,241,232,.10);--line:rgba(244,241,232,.12);--mute:rgba(244,241,232,.62);
+  --navh:66px;--r:20px;
+  --font:"Inter","SF Pro Text","Segoe UI",Roboto,system-ui,-apple-system,sans-serif;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--noir);color:var(--ivoire);font:15px/1.45 var(--font);overflow:hidden;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;cursor:pointer}
+h1,h2,h3,p{margin:0}
+h1{font-size:28px;line-height:1.12;font-weight:800;letter-spacing:-.02em}
+h2{font-size:19px;font-weight:800;letter-spacing:-.01em}
+.label{font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--mute)}
+.mute{color:var(--mute)}.small{font-size:13px}
+.hidden{display:none!important}
+
+/* ---------- intro ---------- */
+#splash{position:fixed;inset:0;z-index:300;background:var(--noir);display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .5s ease}
+#splash.out{opacity:0;pointer-events:none}
+.sp-wrap{position:relative;width:min(76vw,310px);aspect-ratio:1}
+.sp-wrap svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.sp-loop,.sp-close{fill:none;stroke:var(--lime);stroke-width:3;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:1}
+.sp-loop{animation:draw 1.5s .3s cubic-bezier(.6,.1,.3,1) forwards}
+.sp-close{animation:draw .35s 1.8s ease-out forwards}
+.sp-fill{fill:var(--lime);opacity:0;animation:fillin .7s 2.1s ease-out forwards}
+.sp-dot{fill:var(--lime);opacity:0;animation:pop .3s .3s forwards}
+.sp-logo{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;opacity:0;transform:scale(.94);animation:logoin .9s .7s ease-out forwards}
+.sp-logo b{font-size:46px;font-weight:900;letter-spacing:.22em;margin-right:-.22em;line-height:1}
+.sp-logo i{font-style:normal;font-size:29px;font-weight:800;letter-spacing:.34em;margin-right:-.34em;color:var(--lime);margin-top:6px}
+.sp-slogan{margin-top:34px;font-size:14px;letter-spacing:.06em;color:var(--mute);opacity:0;animation:fadeup .7s 2.3s ease-out forwards;text-align:center;padding:0 24px}
+.sp-skip{position:absolute;bottom:max(24px,env(safe-area-inset-bottom));font-size:12px;color:var(--mute);opacity:0;animation:fadeup .5s 1s forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+@keyframes fillin{to{opacity:.14}}
+@keyframes pop{to{opacity:1}}
+@keyframes logoin{to{opacity:1;transform:none}}
+@keyframes fadeup{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes shimmer{0%{opacity:.5}50%{opacity:1}100%{opacity:.5}}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;animation-delay:0s!important;transition:none!important}}
+
+/* ---------- boutons & éléments communs ---------- */
+.btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:54px;padding:0 20px;border:0;border-radius:16px;background:var(--lime);color:var(--noir);font-weight:800;font-size:16px;letter-spacing:.02em}
+.btn:active{transform:scale(.985)}
+.btn.ghost{background:transparent;color:var(--ivoire);border:1.5px solid var(--line)}
+.btn.ivory{background:var(--ivoire);color:var(--noir)}
+.btn.full{width:100%}
+.btn.sm{min-height:42px;width:auto;padding:0 16px;font-size:14px;border-radius:12px}
+.btn.warn{background:transparent;color:var(--ivoire);border:1.5px solid var(--ivoire)}
+.btn[disabled]{opacity:.35;pointer-events:none}
+.link{background:none;border:0;color:var(--mute);padding:12px;font-size:14px;text-decoration:underline;text-underline-offset:3px}
+.card{background:var(--surf);border:1px solid var(--line);border-radius:var(--r);padding:16px;min-width:0}
+.card.ivory{background:var(--ivoire);color:var(--noir);border-color:transparent}
+.card.ivory .label,.card.ivory .mute{color:rgba(16,24,32,.6)}
+.card.lime{border-color:var(--lime)}
+.stack>*+*{margin-top:14px}
+.row{display:flex;align-items:center;gap:12px;min-width:0}
+.grow{flex:1;min-width:0}
+.ell{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sp{height:6px}
+input,select{width:100%;min-height:52px;background:var(--surf);color:var(--ivoire);border:1.5px solid var(--line);border-radius:14px;padding:0 14px;font:inherit;font-size:16px;outline:none}
+input:focus,select:focus{border-color:var(--lime)}
+select option{color:#101820}
+.field{display:block}.field>span{display:block;margin-bottom:6px}
+.err{color:var(--ivoire);font-size:13px;margin-top:6px;min-height:18px}
+.av{flex:none;border-radius:50%;background:var(--surf2) center/cover no-repeat;display:flex;align-items:center;justify-content:center;font-weight:800;color:var(--lime);border:1.5px solid var(--line)}
+.pill{display:inline-block;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;border:1px solid var(--line);border-radius:99px;padding:3px 9px;color:var(--mute)}
+.pill.lime{background:var(--lime);color:var(--noir);border-color:var(--lime)}
+.bar{height:8px;border-radius:99px;background:var(--surf2);overflow:hidden}.bar>i{display:block;height:100%;background:var(--lime);border-radius:99px;transition:width .6s ease}
+.empty{text-align:center;padding:26px 14px}.empty svg{opacity:.9;margin-bottom:8px}
+.skel{background:var(--surf);border-radius:14px;animation:shimmer 1.2s infinite}
+.spinner{width:28px;height:28px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--lime);animation:spin .9s linear infinite}
+.ico{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+
+/* ---------- onboarding ---------- */
+#onb{position:fixed;inset:0;z-index:200;background:var(--noir);display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}
+.ob-top{display:flex;align-items:center;gap:12px;padding:14px 20px 6px}
+.ob-back{width:40px;height:40px;border-radius:50%;border:1.5px solid var(--line);background:none;display:flex;align-items:center;justify-content:center;flex:none}
+.ob-back[hidden]{visibility:hidden}
+.ob-dots{flex:1;display:flex;gap:5px}.ob-dots i{flex:1;height:4px;border-radius:9px;background:var(--surf2)}.ob-dots i.on{background:var(--lime)}
+.ob-body{flex:1;overflow:auto;padding:18px 22px 10px;animation:fade .35s ease}
+.ob-foot{padding:12px 22px calc(18px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:2px}
+.choice{display:flex;align-items:center;gap:14px;width:100%;text-align:left;padding:16px;border-radius:18px;border:1.5px solid var(--line);background:var(--surf)}
+.choice.on{border-color:var(--lime);background:rgba(199,240,0,.08)}
+.choice .dot{width:22px;height:22px;border-radius:50%;border:2px solid var(--line);flex:none}.choice.on .dot{border-color:var(--lime);background:radial-gradient(var(--lime) 0 45%,transparent 50%)}
+.step{display:flex;gap:14px;align-items:flex-start}.step .n{flex:none;width:34px;height:34px;border-radius:50%;background:var(--lime);color:var(--noir);display:flex;align-items:center;justify-content:center;font-weight:900}
+
+/* ---------- application ---------- */
+#app{position:fixed;inset:0;display:flex;flex-direction:column}
+#screens{position:relative;flex:1;min-height:0}
+.screen{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;display:none;padding:0 18px 28px;padding-top:max(14px,env(safe-area-inset-top));-webkit-overflow-scrolling:touch}
+.screen.on{display:block;animation:fade .25s ease}
+.screen.full{padding:0;overflow:hidden}
+.top{display:flex;align-items:center;gap:10px;padding:2px 0 16px}
+.brand{font-weight:900;letter-spacing:.2em;font-size:15px}.brand b{color:var(--lime);font-weight:900}
+.icon-btn{position:relative;width:42px;height:42px;border-radius:50%;border:1.5px solid var(--line);background:var(--surf);display:flex;align-items:center;justify-content:center;flex:none}
+.icon-btn .dotb{position:absolute;top:-3px;right:-3px;min-width:18px;height:18px;border-radius:9px;background:var(--lime);color:var(--noir);font-size:11px;font-weight:900;display:flex;align-items:center;justify-content:center;padding:0 4px}
+.mepill{display:flex;align-items:center;gap:8px;height:42px;padding:0 12px 0 4px;border-radius:99px;border:1.5px solid var(--line);background:var(--surf);max-width:150px;min-width:0}
+.mepill .t{min-width:0;line-height:1.15}.mepill b{display:block;font-size:13px}.mepill span{font-size:11px;color:var(--lime);font-weight:700}
+.big{font-size:44px;font-weight:900;letter-spacing:-.03em;line-height:1}
+.big small{font-size:18px;font-weight:700;letter-spacing:0;margin-left:4px;color:var(--mute)}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.tile{padding:14px 12px}.tile b{display:block;font-size:22px;font-weight:900;letter-spacing:-.02em;line-height:1.1}.tile .label{display:block;margin-top:4px;font-size:10px;letter-spacing:.1em}
+.list>*+*{border-top:1px solid var(--line)}
+.li{display:flex;align-items:center;gap:12px;padding:12px 0;min-width:0}
+.li .ic{flex:none;width:40px;height:40px;border-radius:12px;background:var(--surf2);display:flex;align-items:center;justify-content:center;color:var(--lime)}
+.li .ic.off{color:var(--mute)}
+.li .r{text-align:right;flex:none;font-weight:800}
+.sechead{display:flex;align-items:baseline;justify-content:space-between;margin:26px 0 8px}
+
+/* barre de navigation */
+#nav{flex:none;height:calc(var(--navh) + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);background:var(--noir);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);position:relative;z-index:20}
+#nav button{position:relative;background:none;border:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:var(--mute);font-size:11px;font-weight:700;letter-spacing:.02em;padding:0}
+#nav button.on{color:var(--lime)}
+#nav button.on::before{content:"";position:absolute;top:-1px;left:50%;width:26px;height:3px;margin-left:-13px;border-radius:0 0 4px 4px;background:var(--lime)}
+#runbar{position:absolute;left:14px;right:14px;bottom:10px;z-index:25;background:var(--lime);color:var(--noir);border:0;border-radius:16px;padding:12px 16px;display:flex;align-items:center;gap:10px;font-weight:800;text-align:left}
+#runbar i{width:10px;height:10px;border-radius:50%;background:var(--noir);animation:shimmer 1s infinite;flex:none}
+
+/* carte */
+#mapbox{position:absolute;inset:0;background:var(--noir)}
+#map{position:absolute;inset:0;background:var(--noir)}
+.maploading{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:var(--noir);color:var(--mute);font-size:13px;transition:opacity .4s}
+.maploading.gone{opacity:0;pointer-events:none}
+.mapslot{position:absolute;inset:0}
+.mapfab{position:absolute;right:12px;z-index:400;width:46px;height:46px;border-radius:50%;background:var(--noir);border:1.5px solid var(--line);display:flex;align-items:center;justify-content:center;color:var(--ivoire)}
+.maptop{position:absolute;left:12px;right:68px;top:max(12px,env(safe-area-inset-top));z-index:400;display:flex;gap:8px;flex-wrap:wrap}
+.chipmap{background:rgba(16,24,32,.9);border:1px solid var(--line);border-radius:99px;padding:6px 12px;font-size:12px;font-weight:700;display:flex;align-items:center;gap:6px}
+.chipmap i{width:10px;height:10px;border-radius:3px;display:inline-block}
+.sheetcard{position:absolute;left:12px;right:12px;bottom:12px;z-index:400;background:var(--noir);border:1px solid var(--line);border-radius:22px;padding:16px}
+.leaflet-container{background:var(--noir);font-family:var(--font)}
+.leaflet-control-attribution{background:rgba(16,24,32,.7)!important;color:var(--mute)!important;font-size:10px}
+.leaflet-control-attribution a{color:var(--mute)!important}
+.leaflet-control-zoom{display:none}
+
+/* course */
+.hud{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.hud .card{padding:12px 14px}.hud b{display:block;font-size:30px;font-weight:900;letter-spacing:-.02em;line-height:1.1}
+.runsplit{display:flex;flex-direction:column;height:100%}
+.runmap{position:relative;flex:0 0 42%;min-height:200px}
+.runpanel{flex:1;overflow:auto;padding:14px 18px 20px}
+.gpswait{position:absolute;inset:0;z-index:450;background:rgba(16,24,32,.88);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:20px}
+
+/* sheets */
+#sheet{position:fixed;inset:0;z-index:150;display:none}
+#sheet.on{display:block}
+#sheet .bg{position:absolute;inset:0;background:rgba(0,0,0,.6);animation:fade .2s}
+#sheet .pan{position:absolute;left:0;right:0;bottom:0;max-height:88%;overflow:auto;background:var(--noir);border-top:1px solid var(--line);border-radius:26px 26px 0 0;padding:18px 20px calc(22px + env(safe-area-inset-bottom));animation:fadeup .25s ease}
+#sheet .grab{width:42px;height:4px;border-radius:9px;background:var(--line);margin:0 auto 14px}
+.toast{position:fixed;left:50%;top:max(14px,env(safe-area-inset-top));transform:translateX(-50%);z-index:400;background:var(--lime);color:var(--noir);padding:11px 18px;border-radius:14px;font-weight:800;max-width:90%;text-align:center;animation:fadeup .25s}
+table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.badge{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:14px 8px}
+.badge .c{width:48px;height:48px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--lime);color:var(--noir)}
+.badge.lock{opacity:.45}.badge.lock .c{background:var(--surf2);color:var(--mute)}
+.badges{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.badge b{font-size:13px;line-height:1.2}.badge span{font-size:11px;color:var(--mute);line-height:1.25}
+</style>
+</head>
+<body>
+
+<!-- Introduction animée -->
+<div id="splash">
+  <div class="sp-wrap">
+    <svg viewBox="0 0 300 300" aria-hidden="true">
+      <polygon class="sp-fill" points="150,28 238,52 272,128 244,214 168,270 86,252 38,188 34,108 78,50 128,32"/>
+      <path class="sp-loop" pathLength="1" d="M150 28 L238 52 L272 128 L244 214 L168 270 L86 252 L38 188 L34 108 L78 50 L128 32"/>
+      <path class="sp-close" pathLength="1" d="M128 32 L150 28"/>
+      <circle class="sp-dot" cx="150" cy="28" r="6"/>
+    </svg>
+    <div class="sp-logo"><b>RUN</b><i>EMPIRE</i></div>
+  </div>
+  <div class="sp-slogan">Chaque foulée construit ton empire</div>
+  <div class="sp-skip">Touche pour passer</div>
+</div>
+
+<div id="onb" class="hidden"></div>
+
+<div id="app" class="hidden">
+  <div id="screens">
+    <section class="screen" id="s-home"></section>
+    <section class="screen full" id="s-map"></section>
+    <section class="screen full" id="s-run"></section>
+    <section class="screen" id="s-rank"></section>
+    <section class="screen" id="s-profile"></section>
+    <button id="runbar" class="hidden" data-nav="run"><i></i><span id="runbarT">Course en cours</span></button>
+  </div>
+  <nav id="nav" aria-label="Navigation principale"></nav>
+</div>
+<div id="mapbox" class="hidden"><div id="map"></div><div class="maploading" id="maploading"><div class="spinner"></div><span>Chargement de la carte…</span></div></div>
+<div id="sheet"><div class="bg" data-act="close-sheet"></div><div class="pan" id="sheetPan"></div></div>
+<input type="file" id="fileAvatar" accept="image/*" class="hidden">
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<script id="engine">
+/*ENGINE_START*/
+const Engine=(function(){
+'use strict';
+const CFG={
+  R:6371008.8,
+  minAreaCreate:2000, minAreaPartial:1000, minRemaining:300,
+  minDistanceLoop:400, minDistancePartial:120, minPointsLoop:20, minPointsPartial:12,
+  closeTolBase:25, closeTolMax:60, startPrivacyRadius:80, minReach:120,
+  maxAccuracyPoint:50, maxAvgAccuracy:25, maxDiscardedRatio:0.3,
+  maxGapMeters:120, maxGapSeconds:90, maxSpeedSegment:15, softSpeed:7, softSpeedRatio:0.1, minAvgSpeed:0.3,
+  simplifyTol:4, simplifyTolPath:2,
+  coverageTotal:0.9, totalMaxAreaRatio:1.6,
+  attackCooldownMin:30, dailyAttackCap:10, newPlayerHours:72,
+  contestedHours:6, replayWindowMs:15*60*1000, futureSkewMs:2*60*1000,
+  exceptionalArea:20000
+};
+const rad=d=>d*Math.PI/180;
+function haversine(a,b){const dLat=rad(b[0]-a[0]),dLon=rad(b[1]-a[1]);const s=Math.sin(dLat/2)**2+Math.cos(rad(a[0]))*Math.cos(rad(b[0]))*Math.sin(dLon/2)**2;return 2*CFG.R*Math.asin(Math.min(1,Math.sqrt(s)));}
+function makeProj(o){const k=Math.cos(rad(o[0]));return{
+  fwd:p=>[CFG.R*rad(p[1]-o[1])*k,CFG.R*rad(p[0]-o[0])],
+  inv:q=>[o[0]+q[1]/CFG.R*180/Math.PI,o[1]+q[0]/(CFG.R*k)*180/Math.PI]};}
+function fmtArea(m2){if(m2>=1e6)return (m2/1e6).toFixed(2).replace('.',',')+' km²';return Math.round(m2).toString().replace(/\B(?=(\d{3})+(?!\d))/g,' ')+' m²';}
+const roundLL=p=>[Math.round(p[0]*1e6)/1e6,Math.round(p[1]*1e6)/1e6];
+
+/* ---------- géométrie (plan local en mètres) ---------- */
+function signedArea(r){let s=0;for(let i=0;i<r.length;i++){const a=r[i],b=r[(i+1)%r.length];s+=a[0]*b[1]-b[0]*a[1];}return s/2;}
+const areaXY=r=>Math.abs(signedArea(r));
+function pointInRing(p,r){let c=false;for(let i=0,j=r.length-1;i<r.length;j=i++){const a=r[i],b=r[j];if((a[1]>p[1])!==(b[1]>p[1])&&p[0]<(b[0]-a[0])*(p[1]-a[1])/(b[1]-a[1])+a[0])c=!c;}return c;}
+const EPS=1e-9;
+function segInter(p,p2,q,q2,strict){
+  const rx=p2[0]-p[0],ry=p2[1]-p[1],sx=q2[0]-q[0],sy=q2[1]-q[1];
+  const den=rx*sy-ry*sx; if(Math.abs(den)<1e-12)return null;
+  const qpx=q[0]-p[0],qpy=q[1]-p[1];
+  const t=(qpx*sy-qpy*sx)/den,u=(qpx*ry-qpy*rx)/den;
+  const lo=strict?EPS:0,hi=strict?1-EPS:1;
+  if(t<lo||t>hi||u<lo||u>hi)return null;
+  return{t,u,pt:[p[0]+t*rx,p[1]+t*ry]};
+}
+function crossings(ring){const n=ring.length,out=[];for(let i=0;i<n;i++)for(let j=i+1;j<n;j++){if(j===i+1||(i===0&&j===n-1))continue;const r=segInter(ring[i],ring[(i+1)%n],ring[j],ring[(j+1)%n],true);if(r)out.push({i,j,pt:r.pt});}return out;}
+const isSimple=r=>r.length>=3&&crossings(r).length===0;
+function polylineSimple(p){for(let i=0;i<p.length-1;i++)for(let j=i+2;j<p.length-1;j++)if(segInter(p[i],p[i+1],p[j],p[j+1],true))return false;return true;}
+function perpDist(p,a,b){const dx=b[0]-a[0],dy=b[1]-a[1],l2=dx*dx+dy*dy;if(l2===0)return Math.hypot(p[0]-a[0],p[1]-a[1]);let t=((p[0]-a[0])*dx+(p[1]-a[1])*dy)/l2;t=Math.max(0,Math.min(1,t));return Math.hypot(p[0]-(a[0]+t*dx),p[1]-(a[1]+t*dy));}
+function simplifyDP(pts,tol){if(pts.length<3)return pts.slice();const keep=new Uint8Array(pts.length);keep[0]=keep[pts.length-1]=1;const st=[[0,pts.length-1]];
+  while(st.length){const[s,e]=st.pop();let md=0,mi=-1;for(let i=s+1;i<e;i++){const d=perpDist(pts[i],pts[s],pts[e]);if(d>md){md=d;mi=i;}}if(md>tol&&mi>0){keep[mi]=1;st.push([s,mi],[mi,e]);}}
+  return pts.filter((_,i)=>keep[i]);}
+function dedupe(p){const o=[];for(const q of p){const l=o[o.length-1];if(!l||Math.hypot(q[0]-l[0],q[1]-l[1])>0.5)o.push(q);}return o;}
+function ccw(r){return signedArea(r)<0?r.slice().reverse():r;}
+function bbox(r){let a=1e18,b=1e18,c=-1e18,d=-1e18;for(const p of r){a=Math.min(a,p[0]);b=Math.min(b,p[1]);c=Math.max(c,p[0]);d=Math.max(d,p[1]);}return[a,b,c,d];}
+function overlapAreaXY(A,B){ // estimation par échantillonnage (précision ~1 %)
+  const a=bbox(A),b=bbox(B),x0=Math.max(a[0],b[0]),y0=Math.max(a[1],b[1]),x1=Math.min(a[2],b[2]),y1=Math.min(a[3],b[3]);
+  if(x1<=x0||y1<=y0)return 0;const N=220,dx=(x1-x0)/N,dy=(y1-y0)/N;let c=0;
+  for(let i=0;i<N;i++)for(let j=0;j<N;j++){const p=[x0+(i+.5)*dx,y0+(j+.5)*dy];if(pointInRing(p,A)&&pointInRing(p,B))c++;}
+  return c*dx*dy;}
+function ringsOverlapLL(A,B){
+  const pr=makeProj(A[0]),a=A.map(pr.fwd),b=B.map(pr.fwd),ba=bbox(a),bb=bbox(b);
+  if(ba[2]<bb[0]||bb[2]<ba[0]||ba[3]<bb[1]||bb[3]<ba[1])return false;
+  for(let i=0;i<a.length;i++)for(let j=0;j<b.length;j++)if(segInter(a[i],a[(i+1)%a.length],b[j],b[(j+1)%b.length],true))return true;
+  return pointInRing(a[0],b)||pointInRing(b[0],a);}
+const areaLL=r=>{const pr=makeProj(r[0]);return areaXY(r.map(pr.fwd));};
+
+/* ---------- validation d'un tracé GPS ---------- */
+const fail=(code,msg,extra)=>Object.assign({ok:false,code,msg},extra||{});
+function median(a){const s=a.slice().sort((x,y)=>x-y);return s.length?s[Math.floor(s.length/2)]:0;}
+function validateTrack(track,o){
+  o=Object.assign({requireLoop:true,minDistance:CFG.minDistanceLoop,minPoints:CFG.minPointsLoop,now:null},o||{});
+  const pts=(track||[]).filter(p=>p&&isFinite(p.lat)&&isFinite(p.lon)&&isFinite(p.t));
+  if(pts.length<o.minPoints)return fail('PEU_DE_POINTS','Tracé trop court : '+pts.length+' points enregistrés (minimum '+o.minPoints+').');
+  for(let i=1;i<pts.length;i++)if(pts[i].t<=pts[i-1].t)return fail('HORODATAGE','Horodatages non croissants : tracé incohérent (falsification possible).');
+  if(!pts.every(p=>isFinite(p.acc)&&p.acc>0))return fail('PRECISION_ABSENTE','Précision GPS absente : le tracé ne peut pas être validé.');
+  if(o.now!==null){const end=pts[pts.length-1].t;
+    if(end<o.now-CFG.replayWindowMs)return fail('REJEU','Tracé trop ancien : il doit être soumis juste après la course (anti-rejeu).');
+    if(end>o.now+CFG.futureSkewMs)return fail('HORODATAGE_FUTUR','Horodatage dans le futur : tracé refusé.');}
+  const kept=pts.filter(p=>p.acc<=CFG.maxAccuracyPoint);
+  const discarded=(pts.length-kept.length)/pts.length;
+  if(discarded>CFG.maxDiscardedRatio)return fail('PRECISION','Précision GPS insuffisante : '+Math.round(discarded*100)+' % des points dépassent '+CFG.maxAccuracyPoint+' m.');
+  if(kept.length<o.minPoints)return fail('PEU_DE_POINTS','Pas assez de points fiables après filtrage de la précision.');
+  const avgAcc=kept.reduce((s,p)=>s+p.acc,0)/kept.length;
+  if(avgAcc>CFG.maxAvgAccuracy)return fail('PRECISION','Précision GPS moyenne trop faible ('+avgAcc.toFixed(0)+' m, maximum '+CFG.maxAvgAccuracy+' m). Attends un meilleur signal.');
+  let dist=0,soft=0,speeds=[];
+  for(let i=1;i<kept.length;i++){
+    const d=haversine([kept[i-1].lat,kept[i-1].lon],[kept[i].lat,kept[i].lon]),dt=(kept[i].t-kept[i-1].t)/1000,v=d/dt;
+    if(v>CFG.maxSpeedSegment)return fail('SAUT_GPS','Saut de position impossible ('+d.toFixed(0)+' m en '+dt.toFixed(0)+' s) : falsification GPS suspectée.');
+    if(d>CFG.maxGapMeters)return fail('DISCONTINUITE','Parcours discontinu : trou de '+d.toFixed(0)+' m dans le tracé.');
+    if(dt>CFG.maxGapSeconds&&d>30)return fail('DISCONTINUITE','Parcours discontinu : '+dt.toFixed(0)+' s sans signal en déplacement.');
+    dist+=d;speeds.push(v);if(v>CFG.softSpeed)soft++;}
+  const dur=(kept[kept.length-1].t-kept[0].t)/1000,avgSpeed=dist/dur;
+  if(soft/speeds.length>CFG.softSpeedRatio||avgSpeed>CFG.softSpeed)return fail('VITESSE','Vitesse non plausible à pied ou en course ('+(avgSpeed*3.6).toFixed(0)+' km/h de moyenne). Pas de conquête en véhicule.');
+  if(avgSpeed<CFG.minAvgSpeed)return fail('IMMOBILE','Presque aucun déplacement : conquête refusée.');
+  if(speeds.length>=30){const m=median(speeds),mad=median(speeds.map(v=>Math.abs(v-m)));if(mad<0.02)return fail('SUSPECT','Régularité artificielle du tracé (vitesse parfaitement constante) : falsification suspectée.');}
+  if(dist<o.minDistance)return fail('DISTANCE_MIN','Distance trop courte : '+dist.toFixed(0)+' m (minimum '+o.minDistance+' m).');
+  const first=kept[0],last=kept[kept.length-1];
+  const closeGap=haversine([first.lat,first.lon],[last.lat,last.lon]);
+  const closeTol=Math.min(CFG.closeTolMax,Math.max(CFG.closeTolBase,CFG.closeTolBase+avgAcc));
+  let reach=0;for(const p of kept)reach=Math.max(reach,haversine([first.lat,first.lon],[p.lat,p.lon]));
+  if(o.requireLoop){
+    if(closeGap>closeTol)return fail('BOUCLE_NON_FERMEE','La boucle n\'est pas fermée : tu termines à '+closeGap.toFixed(0)+' m du départ (tolérance '+closeTol.toFixed(0)+' m).');
+    if(reach<CFG.minReach)return fail('TRACE_TROP_PETIT','Tracé trop concentré autour du départ : éloigne-toi d\'au moins '+CFG.minReach+' m.');}
+  return{ok:true,kept,metrics:{distance:dist,duration:dur,avgAcc,avgSpeed,closeGap,closeTol,reach,points:pts.length,kept:kept.length}};
+}
+
+/* ---------- construction de polygones ---------- */
+function repairLoop(ring){
+  const cr=crossings(ring);if(!cr.length)return ring;const n=ring.length;
+  if(cr.length===1&&cr[0].i<=3&&cr[0].j>=n-4){const c=cr[0];return[c.pt].concat(ring.slice(c.i+1,c.j+1));}
+  return null;}
+function trimRing(ring,zones){return ring.filter(p=>!zones.some(z=>Math.hypot(p[0]-z.c[0],p[1]-z.c[1])<z.r));}
+function buildLoop(kept){
+  const pr=makeProj([kept[0].lat,kept[0].lon]);
+  const xy=dedupe(kept.map(p=>pr.fwd([p.lat,p.lon])));
+  let ring=simplifyDP(xy,CFG.simplifyTol).slice(0,-1);
+  if(ring.length<3)return fail('FORME','Forme insuffisante pour former un polygone.');
+  if(!isSimple(ring)){ring=repairLoop(ring);if(!ring||!isSimple(ring))return fail('TRACE_CROISE','Le tracé se croise (forme en « 8 ») : impossible de construire un polygone valide.');}
+  return{ok:true,ring,proj:pr,start:xy[0]};
+}
+function walk(ring,from,to){const n=ring.length;const d=(((to-from)%n)+n)%n;const out=[];let cur=Math.floor(from)+1;while(cur-from<d-1e-12){out.push(ring[((cur%n)+n)%n]);cur++;}return out;}
+function splitRing(ring,path){
+  const n=ring.length,cr=[];
+  for(let k=0;k<path.length-1;k++)for(let e=0;e<n;e++){const r=segInter(path[k],path[k+1],ring[e],ring[(e+1)%n],true);if(r)cr.push({k,e,u:r.u,pt:r.pt,pos:k+r.t});}
+  cr.sort((a,b)=>a.pos-b.pos);
+  if(cr.length<2)return fail('PAS_DE_DECOUPAGE','Le tracé ne rejoint pas deux points distincts de la frontière : aucune surface ne peut être découpée.');
+  if(cr.length>2)return fail('TRACE_COMPLEXE','Le tracé traverse la frontière '+cr.length+' fois : une seule entrée et une seule sortie sont acceptées.');
+  const[c1,c2]=cr;
+  const nextPt=c2.k===c1.k?c2.pt:path[c1.k+1];
+  if(!pointInRing([(c1.pt[0]+nextPt[0])/2,(c1.pt[1]+nextPt[1])/2],ring))return fail('ENTREE','Le tracé doit entrer dans le territoire puis en ressortir.');
+  const inner=[c1.pt];for(let i=c1.k+1;i<=c2.k;i++)inner.push(path[i]);inner.push(c2.pt);
+  for(let i=1;i<inner.length-1;i++)if(!pointInRing(inner[i],ring))return fail('HORS_TERRITOIRE','Une partie du tracé sort du territoire entre l\'entrée et la sortie.');
+  if(!polylineSimple(inner))return fail('TRACE_CROISE','Le trajet intérieur se croise lui-même.');
+  const posA=c1.e+c1.u,posB=c2.e+c2.u;
+  const X=inner.concat(walk(ring,posB,posA)),Y=inner.concat(walk(ring,posA,posB).reverse());
+  if(!isSimple(X)||!isSimple(Y))return fail('DECOUPAGE_INVALIDE','Découpage géométrique invalide.');
+  const tot=areaXY(ring);
+  if(Math.abs(areaXY(X)+areaXY(Y)-tot)/tot>0.005)return fail('DECOUPAGE_INVALIDE','Les deux surfaces ne reconstituent pas le territoire (trou ou chevauchement).');
+  const L=signedArea(X)>0?X:Y,Rr=L===X?Y:X;
+  return{ok:true,left:ccw(L),right:ccw(Rr)};
+}
+
+/* ---------- état + serveur simulé ---------- */
+const emptyState=()=>({seq:0,rev:0,players:{},territories:{},events:[],notifications:{},attackLog:[],zones:[],seen:[]});
+const newId=(st,p)=>p+(++st.seq).toString(36);
+function zoneCenters(st,pr){return st.zones.map(z=>({c:pr.fwd([z.lat,z.lon]),r:z.r}));}
+function overlapping(st,ringLL){return Object.values(st.territories).filter(t=>ringsOverlapLL(ringLL,t.ring)).map(t=>t.id);}
+function notify(st,pid,n){(st.notifications[pid]=st.notifications[pid]||[]).push(Object.assign({id:newId(st,'n'),read:false},n));}
+function logEvent(st,e){st.events.push(Object.assign({id:newId(st,'e')},e));if(st.events.length>500)st.events.shift();}
+function pname(st,id){return (st.players[id]||{name:'Joueur inconnu'}).name;}
+function trackKey(pid,tr){return pid+':'+tr[0].t+':'+tr[tr.length-1].t+':'+tr.length;}
+
+function doCreate(st,pid,track,now){
+  if(!st.players[pid])return fail('JOUEUR','Joueur inconnu.');
+  const v=validateTrack(track,{requireLoop:true,now});if(!v.ok)return v;
+  const key=trackKey(pid,track);if(st.seen.includes(key))return fail('DOUBLON','Ce tracé a déjà été soumis.');
+  const b=buildLoop(v.kept);if(!b.ok)return b;
+  let ring=trimRing(b.ring,[{c:b.start,r:CFG.startPrivacyRadius}].concat(zoneCenters(st,b.proj)));
+  if(ring.length<3||!isSimple(ring))return fail('CONFIDENTIALITE','Le polygone ne peut pas être publié sans révéler le point de départ ou une zone de confidentialité.');
+  ring=ccw(ring);const area=areaXY(ring);
+  if(area<CFG.minAreaCreate)return fail('SURFACE_MIN','Surface trop petite : '+fmtArea(area)+' (minimum '+fmtArea(CFG.minAreaCreate)+').');
+  const ringLL=ring.map(q=>roundLL(b.proj.inv(q)));
+  const hit=overlapping(st,ringLL);
+  if(hit.length)return fail('CHEVAUCHEMENT','Ta boucle chevauche '+hit.length+' territoire(s) existant(s). Pour les prendre, utilise une attaque.',{contested:hit});
+  const id=newId(st,'t');
+  st.territories[id]={id,owner:pid,ring:ringLL,area,version:1,createdAt:now,lastChange:now,history:[{owner:pid,ownerName:pname(st,pid),from:now,event:'création'}]};
+  st.seen.push(key);if(st.seen.length>300)st.seen.shift();
+  logEvent(st,{t:now,type:'creation',attacker:pid,area,territoryId:id});
+  return{ok:true,kind:'creation',territory:id,area,metrics:v.metrics};
+}
+function attackChecks(st,pid,T,req,now){
+  if(!st.players[pid])return fail('JOUEUR','Joueur inconnu.');
+  if(!T)return fail('INTROUVABLE','Territoire introuvable (déjà modifié ?).');
+  if(T.owner===pid)return fail('PROPRE_TERRITOIRE','Tu ne peux pas attaquer ton propre territoire.');
+  if(req.baseVersion!==undefined&&req.baseVersion!==T.version)return fail('CONFLIT','Conflit : ce territoire a changé depuis que tu l\'as consulté (version '+req.baseVersion+' → '+T.version+'). Rafraîchis la carte et recommence.');
+  const ow=st.players[T.owner];
+  if(ow&&now-ow.createdAt<CFG.newPlayerHours*3600e3)return fail('PROTEGE','Ce joueur est un nouveau : ses territoires sont protégés pendant '+CFG.newPlayerHours+' h.');
+  if(st.attackLog.some(a=>a.attacker===pid&&a.targetId===T.id&&now-a.t<CFG.attackCooldownMin*60e3))return fail('COOLDOWN','Attaques répétitives : attends '+CFG.attackCooldownMin+' min avant de ré-attaquer ce territoire.');
+  if(st.attackLog.filter(a=>a.attacker===pid&&now-a.t<864e5).length>=CFG.dailyAttackCap)return fail('PLAFOND','Plafond de '+CFG.dailyAttackCap+' conquêtes par 24 h atteint.');
+  return null;}
+function conquest(st,pid,T,kind,lost,now,extra){
+  const att=pname(st,pid);
+  notify(st,T.owner,{t:now,type:'attack',conqueror:att,area:lost,territoryId:T.id,text:'Ton territoire vient d\'être attaqué ! '+att+' a conquis '+fmtArea(lost)+' de ton empire.'});
+  logEvent(st,{t:now,type:'conquest',kind,attacker:pid,defender:T.owner,area:lost,territoryId:T.id});
+  st.attackLog.push({t:now,attacker:pid,targetId:T.id});
+  return Object.assign({ok:true,kind,area:lost,exceptional:lost>=CFG.exceptionalArea,previousOwner:T.owner},extra||{});}
+function previewPartial(targetRingLL,track,now){
+  const v=validateTrack(track,{requireLoop:false,minDistance:CFG.minDistancePartial,minPoints:CFG.minPointsPartial,now:now===undefined?null:now});
+  if(!v.ok)return v;
+  const pr=makeProj(targetRingLL[0]),ring=targetRingLL.map(pr.fwd);
+  const path=simplifyDP(dedupe(v.kept.map(p=>pr.fwd([p.lat,p.lon]))),CFG.simplifyTolPath);
+  const s=splitRing(ring,path);if(!s.ok)return s;
+  const mk=r=>({ringLL:r.map(q=>roundLL(pr.inv(q))),area:areaXY(r)});
+  return{ok:true,left:mk(s.left),right:mk(s.right),metrics:v.metrics,kept:v.kept};}
+function doAttack(st,pid,req,now){
+  const T=st.territories[req.targetId];const c=attackChecks(st,pid,T,req,now);if(c)return c;
+  const track=req.track||[];
+  if(track.length){const k=trackKey(pid,track);if(st.seen.includes(k))return fail('DOUBLON','Ce tracé a déjà été soumis.');}
+  let res;
+  if(req.mode==='total'){
+    const v=validateTrack(track,{requireLoop:true,now});if(!v.ok)return v;
+    const b=buildLoop(v.kept);if(!b.ok)return b;
+    const prT=makeProj(T.ring[0]);const tXY=T.ring.map(prT.fwd);
+    const lXY=b.ring.map(q=>prT.fwd(b.proj.inv(q)));
+    const aT=areaXY(tXY),aL=areaXY(lXY),cov=overlapAreaXY(lXY,tXY)/aT;
+    if(cov<CFG.coverageTotal)return fail('COUVERTURE_INSUFFISANTE','Ta boucle ne recouvre que '+Math.round(cov*100)+' % du territoire (minimum '+Math.round(CFG.coverageTotal*100)+' %). Utilise une attaque partielle ou entoure toute la zone.',{coverage:cov});
+    if(aL>aT*CFG.totalMaxAreaRatio)return fail('BOUCLE_TROP_GRANDE','Ta boucle est trop grande par rapport au territoire ciblé ('+fmtArea(aL)+' contre '+fmtArea(aT)+').');
+    const lost=T.area,prev=T.owner;
+    T.history[T.history.length-1].to=now;T.owner=pid;T.version++;T.lastChange=now;
+    T.history.push({owner:pid,ownerName:pname(st,pid),from:now,event:'attaque totale'});
+    res=conquest(st,pid,Object.assign({},T,{owner:prev}),'total',lost,now,{territory:T.id,coverage:cov});
+  }else if(req.mode==='partial'){
+    const pv=previewPartial(T.ring,track,now);if(!pv.ok)return pv;
+    const chosen=req.side==='left'?pv.left:pv.right,rest=req.side==='left'?pv.right:pv.left;
+    if(req.side!=='left'&&req.side!=='right')return fail('COTE','Choisis la surface à revendiquer (gauche ou droite).');
+    if(chosen.area<CFG.minAreaPartial)return fail('SURFACE_MIN','La surface revendiquée est trop petite : '+fmtArea(chosen.area)+' (minimum '+fmtArea(CFG.minAreaPartial)+').');
+    if(rest.area<CFG.minRemaining)return fail('RESTE_TROP_PETIT','Il resterait moins de '+fmtArea(CFG.minRemaining)+' à l\'ancien propriétaire : fais plutôt une attaque totale.');
+    const prev=T.owner;
+    const oldHist=T.history.map(h=>Object.assign({},h));oldHist[oldHist.length-1].to=now;
+    T.ring=rest.ringLL;T.area=rest.area;T.version++;T.lastChange=now;
+    T.history.push({owner:prev,ownerName:pname(st,prev),from:now,event:'perte partielle de '+fmtArea(chosen.area)});
+    const id=newId(st,'t');
+    st.territories[id]={id,owner:pid,ring:chosen.ringLL,area:chosen.area,version:1,createdAt:now,lastChange:now,
+      history:oldHist.concat([{owner:pid,ownerName:pname(st,pid),from:now,event:'attaque partielle'}])};
+    res=conquest(st,pid,Object.assign({},T,{owner:prev}),'partial',chosen.area,now,{territory:id,remaining:T.id,remainingArea:rest.area});
+  }else return fail('MODE','Mode d\'attaque inconnu.');
+  if(track.length){st.seen.push(trackKey(pid,track));if(st.seen.length>300)st.seen.shift();}
+  return res;
+}
+function stats(st){const s={};for(const p of Object.values(st.players))s[p.id]={id:p.id,name:p.name,demo:!!p.demo,area:0,count:0,conquests:0,losses:0,lostArea:0,gainedArea:0};
+  for(const t of Object.values(st.territories)){const x=s[t.owner];if(x){x.area+=t.area;x.count++;}}
+  for(const e of st.events)if(e.type==='conquest'){if(s[e.attacker]){s[e.attacker].conquests++;s[e.attacker].gainedArea+=e.area;}if(s[e.defender]){s[e.defender].losses++;s[e.defender].lostArea+=e.area;}}
+  return s;}
+
+class Server{
+  constructor(store){this.store=store;}
+  load(){return this.store.get()||emptyState();}
+  /* Chaque requête lit l'état, le modifie sur une copie, puis l'écrit seulement en cas de succès :
+     un refus ne laisse jamais d'état à moitié modifié (atomicité). */
+  submit(req,now){
+    now=now||Date.now();const st=this.load();let res;
+    try{
+      switch(req.type){
+        case 'createPlayer':{const name=String(req.name||'').trim().slice(0,24);if(!name){res=fail('NOM','Nom requis.');break;}
+          const id=newId(st,'p');st.players[id]={id,name,createdAt:req.demo?now-10*864e5:now,demo:!!req.demo};res={ok:true,player:id};break;}
+        case 'create':res=doCreate(st,req.playerId,req.track,now);break;
+        case 'attack':res=doAttack(st,req.playerId,req,now);break;
+        case 'addZone':{const r=Math.max(30,Math.min(300,+req.r||100));if(!st.players[req.playerId]||!isFinite(req.lat)||!isFinite(req.lon)){res=fail('ZONE','Zone invalide.');break;}
+          const id=newId(st,'z');st.zones.push({id,owner:req.playerId,lat:req.lat,lon:req.lon,r,label:String(req.label||'Lieu sensible').slice(0,40)});res={ok:true,zone:id};break;}
+        case 'removeZone':{const n=st.zones.length;st.zones=st.zones.filter(z=>!(z.id===req.id&&z.owner===req.playerId));res=n===st.zones.length?fail('ZONE','Zone introuvable.'):{ok:true};break;}
+        case 'markRead':{(st.notifications[req.playerId]||[]).forEach(n=>n.read=true);res={ok:true};break;}
+        default:res=fail('REQUETE','Requête inconnue.');
+      }
+    }catch(e){res=fail('ERREUR','Erreur interne : '+e.message);}
+    if(res.ok){st.rev=(st.rev||0)+1;this.store.set(st);}
+    return res;
+  }
+}
+
+/* ---------- générateurs de tracés (démos + tests) ---------- */
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+const gauss=r=>Math.sqrt(-2*Math.log(1-r()))*Math.cos(2*Math.PI*r());
+const Gen={
+  rect:(x0,y0,x1,y1)=>{const mx=(x0+x1)/2;return[[mx,y0],[x1,y0],[x1,y1],[x0,y1],[x0,y0],[mx,y0]];},
+  makeTrack(wps,o){
+    o=Object.assign({origin:[5.36,-4.008],speed:3,interval:4,acc:[6,10],noise:2,seed:1},o||{});
+    const rnd=mulberry32(o.seed),pr=makeProj(o.origin),step=o.speed*o.interval;
+    const cum=[0];for(let i=1;i<wps.length;i++)cum.push(cum[i-1]+Math.hypot(wps[i][0]-wps[i-1][0],wps[i][1]-wps[i-1][1]));
+    const L=cum[cum.length-1],out=[];let t=0,seg=0;
+    for(let s=0;s<=L+1e-6;s+=step){
+      while(seg<wps.length-2&&cum[seg+1]<s)seg++;
+      const a=wps[seg],b=wps[seg+1],f=(s-cum[seg])/Math.max(1e-9,cum[seg+1]-cum[seg]);
+      const acc=o.acc[0]+(o.acc[1]-o.acc[0])*rnd();
+      const nz=o.noise===null?acc/5:o.noise;
+      const q=[a[0]+(b[0]-a[0])*f+(nz?gauss(rnd)*nz:0),a[1]+(b[1]-a[1])*f+(nz?gauss(rnd)*nz:0)];
+      const ll=pr.inv(q);out.push({lat:ll[0],lon:ll[1],t:t,acc:acc});t+=o.interval*1000;}
+    const last=wps[wps.length-1],ll=pr.inv(last);
+    if(out.length&&Math.hypot(pr.fwd([out[out.length-1].lat,out[out.length-1].lon])[0]-last[0],pr.fwd([out[out.length-1].lat,out[out.length-1].lon])[1]-last[1])>3)
+      out.push({lat:ll[0],lon:ll[1],t:t,acc:o.acc[0]});
+    return out;},
+  at(track,endAt){const sh=endAt-track[track.length-1].t;return track.map(p=>Object.assign({},p,{t:p.t+sh}));},
+  irregularLoop(rnd,r){const n=9,pts=[];for(let i=0;i<n;i++){const a=2*Math.PI*i/n+(rnd()-.5)*.3,rr=r*(.7+.5*rnd());pts.push([rr*Math.cos(a),rr*Math.sin(a)]);}
+    const s=[(pts[0][0]+pts[n-1][0])/2,(pts[0][1]+pts[n-1][1])/2];return[s].concat(pts,[s]);}
+};
+
+/* ---------- tests géographiques obligatoires ---------- */
+function runTests(){
+  const out=[];const O=[5.36,-4.008];const DAY=864e5;
+  function mk(){const mem={v:null};const srv=new Server({get:()=>mem.v?JSON.parse(mem.v):null,set:v=>{mem.v=JSON.stringify(v);}});
+    const t0=1_700_000_000_000;const P={};
+    for(const n of['Awa','Koffi','Yao'])P[n]=srv.submit({type:'createPlayer',name:n},t0).player;
+    return{srv,P,now:t0+100*3600e3,st:()=>srv.load()};}
+  const trk=(w,now,o)=>Gen.at(Gen.makeTrack(w,Object.assign({origin:O},o||{})),now-20000);
+  function T(id,name,fn){const notes=[];const ex=(c,m)=>{notes.push((c?'✓ ':'✗ ')+m);return c;};let ok=true,err='';
+    try{fn((c,m)=>{if(!ex(c,m))ok=false;});}catch(e){ok=false;err=' — exception : '+e.message;}
+    out.push({id,name,ok,detail:notes.join('\n')+err});}
+  const near=(a,b,p)=>Math.abs(a-b)/b<=p;
+
+  T(1,'Boucle fermée normale',ex=>{const m=mk();const r=m.srv.submit({type:'create',playerId:m.P.Awa,track:trk(Gen.rect(0,0,250,250),m.now)},m.now);
+    ex(r.ok,'conquête validée côté serveur');ex(r.ok&&near(r.area,62500,.04),'surface réelle ≈ 62 500 m² (obtenu '+(r.area|0)+')');
+    const t=Object.values(m.st().territories)[0];const pr=makeProj(O);const s=pr.fwd(pr.inv([125,0]));
+    ex(t&&t.ring.every(p=>haversine(p,pr.inv([125,0]))>=CFG.startPrivacyRadius),'aucun sommet publié à moins de '+CFG.startPrivacyRadius+' m du départ');});
+  T(2,'Boucle irrégulière',ex=>{const m=mk();const w=[[190,40],[300,0],[680,40],[520,460],[360,400],[240,600],[40,520],[-40,240],[80,80],[190,40]];
+    const exp=areaXY(w.slice(0,-1));const r=m.srv.submit({type:'create',playerId:m.P.Awa,track:trk(w,m.now,{seed:3})},m.now);
+    ex(r.ok,'validée'+(r.ok?'':' ('+r.code+' : '+r.msg+')'));ex(r.ok&&near(r.area,exp,.05),'surface ≈ polygone attendu '+(exp|0)+' m² (obtenu '+(r.ok?r.area|0:'-')+')');
+    const t=Object.values(m.st().territories)[0];ex(t&&isSimple(t.ring.map(makeProj(t.ring[0]).fwd)),'polygone simple (sans croisement)');});
+  T(3,'Boucle avec plusieurs virages',ex=>{const m=mk();const w=[[200,0],[400,0],[400,100],[300,100],[300,200],[400,200],[400,300],[0,300],[0,200],[100,200],[100,100],[0,100],[0,0],[200,0]];
+    const exp=areaXY(w.slice(0,-1));const r=m.srv.submit({type:'create',playerId:m.P.Awa,track:trk(w,m.now,{seed:5})},m.now);
+    ex(r.ok,'validée (12 virages)'+(r.ok?'':' ('+r.code+' : '+r.msg+')'));ex(r.ok&&near(r.area,exp,.06),'surface ≈ '+(exp|0)+' m² (obtenu '+(r.ok?r.area|0:'-')+')');});
+  T(4,'Précision GPS dégradée',ex=>{const m=mk();const w=Gen.rect(0,0,300,300);
+    const a=m.srv.submit({type:'create',playerId:m.P.Awa,track:trk(w,m.now,{acc:[15,25],noise:null,seed:7})},m.now);
+    ex(a.ok,'précision moyenne (15–25 m) tolérée'+(a.ok?'':' ('+a.code+' : '+a.msg+')'));
+    const m2=mk();const t2=trk(w,m2.now,{seed:8});t2.forEach((p,i)=>{if(i%5<3)p.acc=44;});
+    const b=m2.srv.submit({type:'create',playerId:m2.P.Awa,track:t2},m2.now);ex(!b.ok&&b.code==='PRECISION','précision trop faible sur 60 % des points → refus ('+b.code+')');
+    const m3=mk();const t3=trk(w,m3.now,{seed:9});t3.forEach(p=>p.acc=80);
+    const c=m3.srv.submit({type:'create',playerId:m3.P.Awa,track:t3},m3.now);ex(!c.ok&&c.code==='PRECISION','tous les points à 80 m → refus ('+c.code+')');
+    ex(Object.keys(m2.st().territories).length+Object.keys(m3.st().territories).length===0,'aucun territoire créé après refus');});
+
+  function setup(){const m=mk();const r=m.srv.submit({type:'create',playerId:m.P.Awa,track:trk(Gen.rect(0,0,300,300),m.now,{seed:11})},m.now);return{m,r,id:r.territory};}
+  T(5,'Attaque partielle',ex=>{const{m,r,id}=setup();ex(r.ok,'territoire de départ créé ('+(r.area|0)+' m²)');
+    const path=[[-100,100],[150,100],[150,-100]];const track=trk(path,m.now,{seed:12,speed:3,interval:4});
+    const pv=previewPartial(m.st().territories[id].ring,track,m.now);ex(pv.ok,'découpage en deux surfaces candidates'+(pv.ok?'':' ('+pv.code+')'));
+    if(pv.ok){ex(near(pv.left.area+pv.right.area,r.area,.005),'les deux surfaces reconstituent le territoire (somme '+((pv.left.area+pv.right.area)|0)+' m²)');
+      const ov=overlapAreaXY(pv.left.ringLL.map(makeProj(O).fwd),pv.right.ringLL.map(makeProj(O).fwd));ex(ov<0.01*r.area,'aucun chevauchement entre les parties (≈ '+(ov|0)+' m²)');}
+    const res=m.srv.submit({type:'attack',playerId:m.P.Koffi,targetId:id,mode:'partial',side:'right',baseVersion:1,track},m.now);
+    ex(res.ok,'attaque validée'+(res.ok?'':' ('+res.code+' : '+res.msg+')'));ex(res.ok&&near(res.area,15000,.05),'surface conquise ≈ 15 000 m² (obtenu '+(res.ok?res.area|0:'-')+')');
+    const st=m.st();const rem=st.territories[id];ex(rem&&rem.owner===m.P.Awa&&near(rem.area,75000,.03),'la partie restante appartient toujours à l\'ancien propriétaire (≈ 75 000 m²)');
+    ex(res.ok&&st.territories[res.territory].owner===m.P.Koffi,'la partie conquise change de propriétaire');
+    const n=(st.notifications[m.P.Awa]||[])[0];ex(n&&/Koffi/.test(n.text)&&/m²/.test(n.text),'notification au propriétaire précédent : « '+(n?n.text:'—')+' »');
+    ex(st.events.some(e=>e.type==='conquest'),'événement conservé dans l\'historique');
+    const one=m.srv.submit({type:'attack',playerId:m.P.Yao,targetId:id,mode:'partial',side:'left',track:trk([[-100,250],[100,250]],m.now,{seed:13})},m.now);
+    ex(!one.ok&&one.code==='PAS_DE_DECOUPAGE','une simple ligne qui n\'atteint pas deux points de la frontière est refusée ('+one.code+')');
+    const multi=m.srv.submit({type:'attack',playerId:m.P.Yao,targetId:id,mode:'partial',side:'left',track:trk([[-100,50],[400,50],[400,150],[-100,150]],m.now,{seed:14})},m.now);
+    ex(!multi.ok&&multi.code==='TRACE_COMPLEXE','tracé qui traverse 4 fois la frontière refusé ('+multi.code+')');});
+  T(6,'Attaque totale',ex=>{const{m,id}=setup();
+    const half=m.srv.submit({type:'attack',playerId:m.P.Koffi,targetId:id,mode:'total',baseVersion:1,track:trk(Gen.rect(-30,-30,150,330),m.now,{seed:15})},m.now);
+    ex(!half.ok,'boucle ne couvrant qu\'une partie → refus ('+half.code+')');
+    const big=m.srv.submit({type:'attack',playerId:m.P.Koffi,targetId:id,mode:'total',baseVersion:1,track:trk(Gen.rect(-400,-400,700,700),m.now,{seed:16})},m.now);
+    ex(!big.ok&&big.code==='BOUCLE_TROP_GRANDE','boucle démesurée → refus ('+big.code+')');
+    const res=m.srv.submit({type:'attack',playerId:m.P.Koffi,targetId:id,mode:'total',baseVersion:1,track:trk(Gen.rect(-30,-30,330,330),m.now,{seed:17})},m.now);
+    ex(res.ok,'attaque totale validée'+(res.ok?'':' ('+res.code+' : '+res.msg+')'));
+    const st=m.st(),t=st.territories[id];ex(t&&t.owner===m.P.Koffi&&t.version===2,'propriété transférée, version 2');ex(Object.keys(st.territories).length===1,'aucun territoire en double');
+    const rec=m.srv.submit({type:'attack',playerId:m.P.Awa,targetId:id,mode:'total',baseVersion:2,track:trk(Gen.rect(-30,-30,330,330),m.now+3600e3,{seed:18})},m.now+3600e3);
+    ex(rec.ok,'reconquête complète par l\'ancien propriétaire'+(rec.ok?'':' ('+rec.code+')'));
+    ex((m.st().territories[id].history||[]).length===3,'historique des propriétaires : '+(m.st().territories[id].history||[]).map(h=>h.ownerName).join(' → '));});
+  T(7,'Deux attaques simultanées',ex=>{const{m,id}=setup();const tr=s=>trk(Gen.rect(-30,-30,330,330),m.now,{seed:s});
+    const a=m.srv.submit({type:'attack',playerId:m.P.Koffi,targetId:id,mode:'total',baseVersion:1,track:tr(21)},m.now);
+    const b=m.srv.submit({type:'attack',playerId:m.P.Yao,targetId:id,mode:'total',baseVersion:1,track:tr(22)},m.now);
+    ex(a.ok,'première requête appliquée');ex(!b.ok&&b.code==='CONFLIT','seconde requête (même version consultée) rejetée : '+b.code);
+    const st=m.st();ex(st.territories[id].owner===m.P.Koffi&&st.territories[id].version===2,'un seul propriétaire final, une seule mutation');
+    ex((st.notifications[m.P.Awa]||[]).length===1,'une seule notification envoyée');});
+  T(8,'Deux territoires qui se chevauchent',ex=>{const{m,r,id}=setup();
+    const p=m.srv.submit({type:'create',playerId:m.P.Koffi,track:trk(Gen.rect(200,200,500,500),m.now,{seed:31})},m.now);
+    ex(!p.ok&&p.code==='CHEVAUCHEMENT','chevauchement partiel refusé ('+p.code+')');
+    const q=m.srv.submit({type:'create',playerId:m.P.Koffi,track:trk(Gen.rect(60,60,240,240),m.now,{seed:32})},m.now);
+    ex(!q.ok&&q.code==='CHEVAUCHEMENT','boucle entièrement incluse refusée ('+q.code+')');
+    const a=m.srv.submit({type:'create',playerId:m.P.Koffi,track:trk(Gen.rect(330,0,630,300),m.now,{seed:33})},m.now);
+    ex(a.ok,'territoire voisin sans chevauchement accepté'+(a.ok?'':' ('+a.code+')'));
+    const ts=Object.values(m.st().territories);let bad=0;for(let i=0;i<ts.length;i++)for(let j=i+1;j<ts.length;j++)if(ringsOverlapLL(ts[i].ring,ts[j].ring))bad++;
+    ex(bad===0,'aucune paire de territoires ne se chevauche');});
+  T(9,'Trajet qui ne ferme pas la boucle',ex=>{const m=mk();
+    const r=m.srv.submit({type:'create',playerId:m.P.Awa,track:trk([[0,0],[300,0],[300,300],[0,300],[0,150]],m.now,{seed:41})},m.now);
+    ex(!r.ok&&r.code==='BOUCLE_NON_FERMEE','refusé : '+(r.msg||'accepté à tort'));ex(Object.keys(m.st().territories).length===0,'aucun territoire créé');
+    const f8=m.srv.submit({type:'create',playerId:m.P.Awa,track:trk([[150,0],[300,0],[0,300],[300,300],[0,0],[150,0]],m.now,{seed:42})},m.now);
+    ex(!f8.ok,'tracé en « 8 » refusé aussi ('+f8.code+')');});
+  T(10,'Tentative de falsification GPS',ex=>{const w=Gen.rect(0,0,300,300);
+    let m=mk();let t=trk(w,m.now,{seed:51});const k=t.length>>1;const sh=makeProj(O);t=t.map((p,i)=>{if(i<k)return p;const q=sh.fwd([p.lat,p.lon]);const ll=sh.inv([q[0]+2000,q[1]]);return Object.assign({},p,{lat:ll[0],lon:ll[1]});});
+    let r=m.srv.submit({type:'create',playerId:m.P.Awa,track:t},m.now);ex(!r.ok&&r.code==='SAUT_GPS','téléportation de 2 km → '+r.code);
+    m=mk();r=m.srv.submit({type:'create',playerId:m.P.Awa,track:trk(Gen.rect(0,0,600,600),m.now,{seed:52,speed:14,interval:2})},m.now);ex(!r.ok&&(r.code==='VITESSE'||r.code==='SAUT_GPS'),'vitesse de véhicule (50 km/h) → '+r.code);
+    m=mk();r=m.srv.submit({type:'create',playerId:m.P.Awa,track:trk(w,m.now,{seed:53,noise:0,acc:[5,5]})},m.now);ex(!r.ok&&r.code==='SUSPECT','tracé parfaitement régulier → '+r.code);
+    m=mk();t=trk(w,m.now,{seed:54});const x=t[10].t;t[10].t=t[11].t;t[11].t=x;r=m.srv.submit({type:'create',playerId:m.P.Awa,track:t},m.now);ex(!r.ok&&r.code==='HORODATAGE','horodatages incohérents → '+r.code);
+    m=mk();t=trk(w,m.now,{seed:55});t.forEach(p=>delete p.acc);r=m.srv.submit({type:'create',playerId:m.P.Awa,track:t},m.now);ex(!r.ok&&r.code==='PRECISION_ABSENTE','précision GPS supprimée → '+r.code);
+    m=mk();t=Gen.at(Gen.makeTrack(w,{origin:O,seed:56}),m.now-3*3600e3);r=m.srv.submit({type:'create',playerId:m.P.Awa,track:t},m.now);ex(!r.ok&&r.code==='REJEU','tracé vieux de 3 h rejoué → '+r.code);
+    m=mk();t=trk(w,m.now,{seed:57});const ok1=m.srv.submit({type:'create',playerId:m.P.Awa,track:t},m.now);const dup=m.srv.submit({type:'create',playerId:m.P.Awa,track:t},m.now);ex(ok1.ok&&!dup.ok,'même tracé soumis deux fois → '+dup.code);});
+  T(11,'Protection des nouveaux joueurs et cooldown',ex=>{const{m,id}=setup();
+    const early=m.now-99*3600e3;const e=m.srv.submit({type:'createPlayer',name:'Nouvelle'},early);
+    const nm=mk();const p=nm.srv.submit({type:'createPlayer',name:'Nouveau'},nm.now).player;
+    const r=nm.srv.submit({type:'create',playerId:p,track:trk(Gen.rect(0,0,300,300),nm.now,{seed:61})},nm.now);const tid=r.territory;
+    const att=nm.srv.submit({type:'attack',playerId:nm.P.Awa,targetId:tid,mode:'total',track:trk(Gen.rect(-30,-30,330,330),nm.now,{seed:62})},nm.now);
+    ex(!att.ok&&att.code==='PROTEGE','territoire d\'un joueur de moins de 72 h protégé ('+att.code+')');
+    const a1=m.srv.submit({type:'attack',playerId:m.P.Koffi,targetId:id,mode:'total',track:trk(Gen.rect(-30,-30,330,330),m.now,{seed:63})},m.now);
+    const a2=m.srv.submit({type:'attack',playerId:m.P.Awa,targetId:id,mode:'total',track:trk(Gen.rect(-30,-30,330,330),m.now,{seed:64})},m.now);
+    ex(a1.ok&&a2.ok,'reconquête immédiate par un autre joueur possible');
+    const a3=m.srv.submit({type:'attack',playerId:m.P.Koffi,targetId:id,mode:'total',track:trk(Gen.rect(-30,-30,330,330),m.now+60e3,{seed:65})},m.now+60e3);
+    ex(!a3.ok&&a3.code==='COOLDOWN','ré-attaque du même territoire à 1 min d\'intervalle bloquée ('+a3.code+')');});
+  return out;
+}
+return{CFG,haversine,makeProj,fmtArea,validateTrack,previewPartial,Server,emptyState,stats,Gen,mulberry32,runTests,isSimple,ringsOverlapLL,overlapAreaXY,areaXY,areaLL,simplifyDP};
+})();
+if(typeof module!=='undefined')module.exports=Engine;
+/*ENGINE_END*/
+</script>
+
+<script id="ui">
+(function(){
+'use strict';
+const $=(s,r)=>(r||document).querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const KEY='terrava.v1',ME='terrava.me',PROF='terrava.profiles.v1',RUNS='terrava.runs.v1';
+const store={get(){try{return JSON.parse(localStorage.getItem(KEY));}catch(e){return null;}},set(v){localStorage.setItem(KEY,JSON.stringify(v));}};
+const server=new Engine.Server(store);
+const CFG=Engine.CFG,fmt=Engine.fmtArea;
+const J=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v;}catch(e){return d;}};
+const W=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true;}catch(e){toast('Stockage de l\'appareil plein.');return false;}};
+let meId=localStorage.getItem(ME)||null;
+
+/* ---------- icônes ---------- */
+const I={
+  home:'<path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h13V10"/><path d="M10 19.5v-5h4v5"/>',
+  map:'<path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
+  run:'<circle cx="12" cy="12" r="9"/><path d="M10 8.5v7l6-3.5z"/>',
+  trophy:'<path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H4.5a3 3 0 0 0 3.5 4M16 6h3.5a3 3 0 0 1-3.5 4"/><path d="M12 13v4M8.5 20h7M10 17h4"/>',
+  user:'<circle cx="12" cy="8.5" r="4"/><path d="M4.5 20c.8-4 3.9-6 7.5-6s6.700 2 7.500 6"/>',
+  bell:'<path d="M6 16.5V11a6 6 0 0 1 12 0v5.500l1.500 1.500h-15z"/><path d="M10 20.500a2.200 2.200 0 0 0 4 0"/>',
+  back:'<path d="M15 5 8 12l7 7"/>',
+  cam:'<path d="M4 8h3l1.500-2.500h7L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.500"/>',
+  check:'<path d="M5 12.500l4.500 4.500L19 7.500"/>',
+  lock:'<rect x="5" y="10.500" width="14" height="9.500" rx="2"/><path d="M8 10.500V8a4 4 0 0 1 8 0v2.500"/>',
+  flag:'<path d="M6 21V4M6 5h11l-2 4 2 4H6"/>',
+  loop:'<path d="M5 14c-2-4 1-9 6-9 5.500 0 9 4 8 8s-6 6-10 5"/><circle cx="5" cy="14" r="1.500"/>',
+  sword:'<path d="M5 19 17 7M14 5h5v5M5 19l2-4M9 17l-2 2"/>',
+  route:'<circle cx="6" cy="18" r="2"/><circle cx="18" cy="6" r="2"/><path d="M8 18h6a3 3 0 0 0 0-6h-4a3 3 0 0 1 0-6h6"/>',
+  crown:'<path d="M4 18 3 8l5 4 4-7 4 7 5-4-1 10z"/>',
+  shield:'<path d="M12 3 5 6v5.500c0 4.500 3 8 7 9.500 4-1.500 7-5 7-9.500V6z"/>',
+  close:'<path d="M6 6l12 12M18 6 6 18"/>',
+  bolt:'<path d="M13 3 5 13.500h6L10 21l8-10.500h-6z"/>',
+  dev:'<path d="M8 8l-4 4 4 4M16 8l4 4-4 4M13.500 5l-3 14"/>',
+  pin:'<circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8.500"/><path d="M12 1.500v3M12 19.500v3M1.500 12h3M19.500 12h3"/>'
+};
+const ico=(n,c)=>'<svg class="ico '+(c||'')+'" viewBox="0 0 24 24" aria-hidden="true">'+I[n]+'</svg>';
+
+/* ---------- données locales : profils, historique de courses ---------- */
+const profiles=()=>J(PROF,{});
+const getProf=id=>profiles()[id]||{};
+function setProf(id,patch){const p=profiles();p[id]=Object.assign({},p[id],patch);W(PROF,p);}
+const runs=()=>J(RUNS,[]);
+function logRun(r){const a=runs();a.push(Object.assign({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5)},r));while(a.length>400)a.shift();W(RUNS,a);}
+const myRuns=pid=>runs().filter(r=>r.pid===pid&&!r.sim);
+const totalDist=pid=>myRuns(pid).reduce((s,r)=>s+(r.dist||0),0);
+const LEVELS=['Recrue','Éclaireur','Coureur','Conquérant','Stratège','Commandant','Légende'];
+function xpOf(pid){let x=0;for(const r of myRuns(pid)){x+=Math.round((r.dist||0)/10);if(r.ok)x+=Math.round((r.area||0)/500);}return x;}
+function levelOf(xp){const L=Math.floor(Math.sqrt(xp/100))+1,lo=100*(L-1)*(L-1),hi=100*L*L;return{L,name:LEVELS[Math.min(L-1,LEVELS.length-1)],xp,lo,hi,p:Math.max(0,Math.min(1,(xp-lo)/(hi-lo)))};}
+function fmtDist(m){return m>=1000?(m/1000).toFixed(2).replace('.',',')+' km':Math.round(m)+' m';}
+function fmtDur(s){s=Math.round(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return(h?h+':'+String(m).padStart(2,'0'):m)+':'+String(x).padStart(2,'0');}
+function rel(t){const s=(Date.now()-t)/1000;if(s<60)return 'à l\'instant';if(s<3600)return 'il y a '+Math.floor(s/60)+' min';if(s<86400)return 'il y a '+Math.floor(s/3600)+' h';if(s<172800)return 'hier';return 'il y a '+Math.floor(s/86400)+' j';}
+function pname(st,id){return (st.players[id]||{name:'Joueur'}).name;}
+function initials(n){return esc((n||'?').trim().slice(0,2).toUpperCase());}
+function avatar(id,size,name){const p=getProf(id);const st=size+'px';
+  return '<div class="av" style="width:'+st+';height:'+st+';font-size:'+Math.round(size*.38)+'px;'+(p.avatar?'background-image:url('+p.avatar+')':'')+'">'+(p.avatar?'':initials(name))+'</div>';}
+function toast(msg){const d=document.createElement('div');d.className='toast';d.textContent=msg;document.body.appendChild(d);setTimeout(()=>d.remove(),3600);}
+
+/* ---------- carte (instance unique déplacée d'un écran à l'autre) ---------- */
+let map=null,group=null,zoneGroup=null,previewGroup=null,trackLine=null,meMarker=null,tileErrors=0;
+const mapBox=$('#mapbox'),mapEl=$('#map'),mapLoading=$('#maploading');
+function parkMap(){if(mapBox.parentNode!==document.body)document.body.appendChild(mapBox);mapBox.classList.add('hidden');}
+function ensureMap(){
+  if(map||typeof L==='undefined')return;
+  map=L.map(mapEl,{zoomControl:false,attributionControl:true,preferCanvas:true});
+  const tl=L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',{maxZoom:19,subdomains:'abcd',attribution:'© OpenStreetMap · © CARTO'}).addTo(map);
+  tl.on('load',()=>mapLoading.classList.add('gone'));
+  tl.on('tileerror',()=>{if(++tileErrors===4){const l=mapLoading;l.classList.remove('gone');l.innerHTML='<span>Carte indisponible : vérifie ta connexion internet.</span>';setTimeout(()=>l.classList.add('gone'),4000);}});
+  map.fitBounds([[4.3,-8.7],[10.8,-2.5]]); /* vue d'ensemble du pays : ce n'est pas une position du joueur */
+  group=L.layerGroup().addTo(map);zoneGroup=L.layerGroup().addTo(map);previewGroup=L.layerGroup().addTo(map);
+  trackLine=L.polyline([],{color:'#C7F000',weight:5,opacity:.95}).addTo(map);
+  setTimeout(()=>mapLoading.classList.add('gone'),9000);
+}
+function placeMap(slot){
+  if(!slot)return;ensureMap();
+  if(typeof L==='undefined'){slot.innerHTML='<div class="maploading"><b style="color:var(--ivoire)">Carte indisponible</b><span style="max-width:260px;text-align:center">Impossible de charger la carte. Vérifie ta connexion internet puis recharge la page.</span></div>';return;}
+  mapBox.classList.remove('hidden');mapBox.style.cssText='position:absolute;inset:0';slot.appendChild(mapBox);
+  setTimeout(()=>map&&map.invalidateSize(),60);renderLayers();
+}
+function renderLayers(){
+  if(!map)return;const st=server.load();group.clearLayers();zoneGroup.clearLayers();
+  for(const t of Object.values(st.territories)){
+    const mine=t.owner===meId,contested=t.version>1&&Date.now()-t.lastChange<CFG.contestedHours*3600e3;
+    const style=mine?{color:'#C7F000',weight:3,fillColor:'#C7F000',fillOpacity:.32}:{color:'#F4F1E8',weight:2,fillColor:'#F4F1E8',fillOpacity:.14};
+    if(contested){style.dashArray='8 6';style.weight=3.5;}
+    const o=st.players[t.owner];
+    L.polygon(t.ring,style).addTo(group).bindTooltip(esc(o?o.name:'?')+' · '+fmt(t.area)+(contested?' · contesté':''),{sticky:true}).on('click',()=>selectTerritory(t.id));
+  }
+  for(const z of st.zones)if(z.owner===meId)L.circle([z.lat,z.lon],{radius:z.r,color:'#F4F1E8',weight:1,dashArray:'4 4',fillOpacity:.05}).addTo(zoneGroup).bindTooltip('Zone de confidentialité : '+esc(z.label));
+}
+
+/* ---------- état de l'application ---------- */
+let cur='home',selected=null,runMode='create',lastResult=null,partialPreview=null,testResults=null,devOpen=false,legendOpen=false,loadedOnce=false;
+const rec={active:false,mode:null,targetId:null,baseVersion:null,pts:[],watch:null,sim:false,simTimer:null,t0:0,dist:0,lastAcc:null,speed:0,wake:null,startLL:null};
+const SCREENS=['home','map','run','rank','profile'];
+const NAV=[['home','Accueil'],['map','Conquête'],['run','Course'],['rank','Classement'],['profile','Profil']];
+
+function ensureMe(){const st=server.load();if(meId&&st.players[meId]){if(!profiles()[meId])setProf(meId,{created:Date.now()});return true;}
+  meId=null;localStorage.removeItem(ME);const ids=Object.keys(st.players).filter(i=>!st.players[i].demo);if(ids.length){meId=ids[0];localStorage.setItem(ME,meId);return true;}return false;}
+const unreadCount=()=>(server.load().notifications[meId]||[]).filter(n=>!n.read).length;
+
+/* ---------- navigation ---------- */
+function go(n){if(!SCREENS.includes(n))return;if(location.hash!=='#'+n)location.hash=n;else show(n);}
+window.addEventListener('hashchange',()=>{const n=location.hash.slice(1);if(SCREENS.includes(n)&&!$('#app').classList.contains('hidden'))show(n);});
+function show(n){
+  cur=n;document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id==='s-'+n));
+  if(n!=='map'&&n!=='run')parkMap();
+  render();
+}
+function render(){
+  if($('#app').classList.contains('hidden'))return;
+  $('#nav').innerHTML=NAV.map(x=>'<button data-nav="'+x[0]+'" class="'+(cur===x[0]?'on':'')+'" aria-label="'+x[1]+'">'+ico(({home:'home',map:'map',run:'run',rank:'trophy',profile:'user'})[x[0]])+'<span>'+x[1]+'</span></button>').join('');
+  const rb=$('#runbar');rb.classList.toggle('hidden',!(rec.active&&cur!=='run'));
+  ({home:rHome,map:rMap,run:rRun,rank:rRank,profile:rProfile})[cur]();
+}
+
+/* ---------- ACCUEIL ---------- */
+function empirePreview(st){
+  const mine=Object.values(st.territories).filter(t=>t.owner===meId);
+  if(!mine.length)return null;
+  const pr=Engine.makeProj(mine[0].ring[0]);const polys=mine.map(t=>t.ring.map(pr.fwd));
+  let x0=1e18,y0=1e18,x1=-1e18,y1=-1e18;polys.forEach(r=>r.forEach(p=>{x0=Math.min(x0,p[0]);y0=Math.min(y0,p[1]);x1=Math.max(x1,p[0]);y1=Math.max(y1,p[1]);}));
+  const W_=300,H_=150,pad=14,sc=Math.min((W_-2*pad)/Math.max(1,x1-x0),(H_-2*pad)/Math.max(1,y1-y0));
+  const ox=(W_-(x1-x0)*sc)/2,oy=(H_-(y1-y0)*sc)/2;
+  const pts=r=>r.map(p=>((p[0]-x0)*sc+ox).toFixed(1)+','+(H_-((p[1]-y0)*sc+oy)).toFixed(1)).join(' ');
+  return '<svg viewBox="0 0 300 150" width="100%" height="150" role="img" aria-label="Aperçu de ton empire">'+polys.map(r=>'<polygon points="'+pts(r)+'" fill="#C7F000" fill-opacity=".28" stroke="#C7F000" stroke-width="2" stroke-linejoin="round"/>').join('')+'</svg>';
+}
+function emptyArt(){return '<svg width="64" height="64" viewBox="0 0 64 64" fill="none" stroke="#C7F000" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 36c-3-10 4-22 17-22 13 0 22 9 20 19s-14 15-24 12" stroke-dasharray="3 6"/><circle cx="12" cy="36" r="3" fill="#C7F000"/></svg>';}
+function activityRows(pid,n){
+  const rs=myRunsAll(pid).slice(-n).reverse();
+  if(!rs.length)return '<div class="empty">'+emptyArt()+'<p class="mute small">Aucune course pour l\'instant.<br>Ta première boucle t\'attend.</p></div>';
+  return '<div class="list">'+rs.map(r=>{
+    const t=r.mode==='create'?(r.ok?'Territoire créé':'Boucle refusée'):(r.mode==='attack-total'?(r.ok?'Attaque totale réussie':'Attaque totale refusée'):(r.ok?'Attaque partielle réussie':'Attaque partielle refusée'));
+    return '<div class="li"><div class="ic'+(r.ok?'':' off')+'">'+ico(r.mode==='create'?'loop':'sword')+'</div><div class="grow"><b class="ell" style="display:block">'+t+(r.sim?' <span class="pill">démo</span>':'')+'</b><span class="mute small">'+rel(r.t)+' · '+fmtDist(r.dist||0)+' · '+fmtDur(r.dur||0)+'</span></div><div class="r">'+(r.ok?'+'+fmt(r.area):'<span class="mute small">—</span>')+'</div></div>';}).join('')+'</div>';
+}
+const myRunsAll=pid=>runs().filter(r=>r.pid===pid);
+function conquestRows(st,pid,n){
+  const ev=st.events.filter(e=>e.attacker===pid||e.defender===pid).slice(-n).reverse();
+  if(!ev.length)return '<div class="empty">'+emptyArt()+'<p class="mute small">Aucune conquête pour l\'instant.</p></div>';
+  return '<div class="list">'+ev.map(e=>{
+    let t,s,ok=true;
+    if(e.type==='creation'){t='Nouveau territoire';s='';}
+    else if(e.attacker===pid){t='Tu as conquis '+fmt(e.area);s='à '+esc(pname(st,e.defender))+' · '+(e.kind==='total'?'attaque totale':'attaque partielle');}
+    else{t=esc(pname(st,e.attacker))+' t\'a pris '+fmt(e.area);s=(e.kind==='total'?'attaque totale':'attaque partielle');ok=false;}
+    return '<div class="li"><div class="ic'+(ok?'':' off')+'">'+ico(e.type==='creation'?'flag':(ok?'crown':'shield'))+'</div><div class="grow"><b class="ell" style="display:block">'+t+'</b><span class="mute small">'+rel(e.t)+(s?' · '+s:'')+'</span></div></div>';}).join('')+'</div>';
+}
+function rHome(){
+  const st=server.load(),m=st.players[meId],S=Engine.stats(st)[meId]||{area:0,count:0},lv=levelOf(xpOf(meId)),dist=totalDist(meId),u=unreadCount(),pv=empirePreview(st);
+  const km=dist>=1000?(dist/1000).toFixed(1).replace('.',','):Math.round(dist),ku=dist>=1000?'km':'m';
+  $('#s-home').innerHTML=
+   '<div class="top"><div class="brand grow">RUN <b>EMPIRE</b></div>'+
+   '<button class="icon-btn" data-act="notif" aria-label="Notifications">'+ico('bell')+(u?'<span class="dotb">'+u+'</span>':'')+'</button>'+
+   '<button class="mepill" data-nav="profile">'+avatar(meId,34,m.name)+'<div class="t ell"><b class="ell">'+esc(m.name)+'</b><span>Niv. '+lv.L+'</span></div></button></div>'+
+   '<div class="stack">'+
+   '<div class="card"><div class="label">Mon empire</div><div class="sp"></div>'+
+     (pv?'<div class="big">'+Math.round(S.area).toString().replace(/\B(?=(\d{3})+(?!\d))/g,' ')+'<small>m²</small></div><div style="margin-top:8px">'+pv+'</div>'
+        :'<div class="empty" style="padding:14px 0 6px">'+emptyArt()+'<h2>Ton empire t\'attend</h2><p class="mute small" style="margin-top:6px">Ferme ta première boucle GPS pour conquérir ton premier territoire.</p></div>')+
+   '</div>'+
+   '<div class="tiles"><div class="card ivory tile"><b>'+S.count+'</b><span class="label">Territoires</span></div><div class="card ivory tile"><b>'+km+' <span style="font-size:13px">'+ku+'</span></b><span class="label">Parcourus</span></div><div class="card ivory tile"><b>'+myRuns(meId).length+'</b><span class="label">Courses</span></div></div>'+
+   '<div class="card"><div class="row"><div class="grow"><div class="label">Progression</div><h2 style="margin-top:4px">Niveau '+lv.L+' · '+lv.name+'</h2></div><button class="link" data-act="xp-info" style="padding:4px">Comment ?</button></div><div class="bar" style="margin:12px 0 8px"><i style="width:'+Math.round(lv.p*100)+'%"></i></div><div class="small mute">'+lv.xp+' / '+lv.hi+' XP</div></div>'+
+   '<button class="btn" data-act="start-run" style="min-height:62px;font-size:17px">'+ico('run')+' COMMENCER UNE COURSE</button>'+
+   '</div>'+
+   '<div class="sechead"><h2>Dernières activités</h2></div><div class="card" style="padding:4px 16px">'+activityRows(meId,3)+'</div>'+
+   '<div class="sechead"><h2>Dernières conquêtes</h2></div><div class="card" style="padding:4px 16px">'+conquestRows(st,meId,3)+'</div>';
+}
+
+/* ---------- CARTE / CONQUÊTE ---------- */
+function rMap(){
+  parkMap();
+  const st=server.load(),sel=selected&&st.territories[selected.id];
+  let card='';
+  if(sel){const o=st.players[sel.owner],mine=sel.owner===meId;
+    card='<div class="sheetcard"><div class="row"><div class="grow"><div class="label">'+(mine?'Ton territoire':'Territoire adverse')+'</div><h2 class="ell" style="margin-top:2px">'+(mine?'Mon empire':esc(o?o.name:'?'))+'</h2><div class="small mute">'+fmt(sel.area)+' · version '+sel.version+'</div></div><button class="icon-btn" data-act="deselect" aria-label="Fermer">'+ico('close')+'</button></div>'+
+      (mine?'':'<div class="row" style="margin-top:12px"><button class="btn sm grow" data-act="atk:total">Attaque totale</button><button class="btn sm ghost grow" data-act="atk:partial">Attaque partielle</button></div>')+'</div>';}
+  $('#s-map').innerHTML='<div class="mapslot" id="mapslot"></div>'+
+    '<div class="maptop"><button class="chipmap" data-act="legend">'+ico('map')+' Légende</button>'+
+    (legendOpen?'<div class="chipmap" style="border-radius:16px;flex-direction:column;align-items:flex-start;gap:4px;width:100%"><span><i style="background:#C7F000"></i> Mes territoires</span><span><i style="background:#F4F1E8"></i> Territoires adverses</span><span><i style="border:2px dashed #F4F1E8"></i> Zone contestée (récente)</span><span><i style="border:1px solid rgba(244,241,232,.4)"></i> Zone neutre (libre)</span></div>':'')+'</div>'+
+    '<button class="mapfab" style="top:max(12px,env(safe-area-inset-top))" data-act="locate" aria-label="Me localiser">'+ico('pin')+'</button>'+card;
+  placeMap($('#mapslot'));
+}
+function selectTerritory(id,stay){const t=server.load().territories[id];if(!t)return;selected={id,version:t.version};lastResult=null;
+  if(stay){render();return;}
+  if(cur==='map')rMap();else go('map');
+  setTimeout(()=>{if(map&&t.ring)map.fitBounds(t.ring,{maxZoom:18,padding:[30,30]});},200);}
+
+/* ---------- COURSE ---------- */
+function targetsHtml(st,action){
+  const ts=Object.values(st.territories).filter(t=>t.owner!==meId).sort((a,b)=>b.area-a.area).slice(0,8);
+  if(!ts.length)return '<div class="card empty">'+emptyArt()+'<p class="mute small">Aucun territoire adverse pour l\'instant.</p></div>';
+  return '<div class="list">'+ts.map(t=>{const o=st.players[t.owner];return '<button class="li" style="width:100%;background:none;border:0;text-align:left;color:inherit" data-act="'+action+':'+t.id+'"><div class="ic">'+ico('flag')+'</div><div class="grow"><b class="ell" style="display:block">'+esc(o?o.name:'?')+(o&&o.demo?' <span class="pill">démo</span>':'')+'</b><span class="mute small">'+fmt(t.area)+(t.version>1&&Date.now()-t.lastChange<CFG.contestedHours*3600e3?' · contesté':'')+'</span></div><span class="small" style="color:var(--lime);font-weight:800">Choisir</span></button>';}).join('')+'</div>';
+}
+function targetCard(st){
+  const sel=selected&&st.territories[selected.id];
+  if(!sel)return '<div class="card"><div class="label">Choisis ta cible</div><div class="sp"></div>'+targetsHtml(st,'pick')+'<div class="sp"></div><button class="btn sm ghost full" data-nav="map">Ou la choisir sur la carte</button></div>';
+  const o=st.players[sel.owner];
+  return '<div class="card lime"><div class="row"><div class="grow"><div class="label">Cible</div><h2 style="margin-top:2px">'+(sel.owner===meId?'Ton propre territoire':esc(o?o.name:'?'))+'</h2><div class="small mute">'+fmt(sel.area)+' · version '+sel.version+'</div></div><button class="btn sm ghost" data-act="unpick">Changer</button></div></div>';
+}
+function resultCard(){
+  if(!lastResult)return '';const r=lastResult;
+  if(r.ok)return '<div class="card '+(r.exceptional?'lime':'')+'" style="border-left:4px solid var(--lime)"><div class="label">Validé par le serveur</div><h2 style="margin-top:4px">'+(r.kind==='creation'?'Territoire créé':'Conquête réussie')+(r.exceptional?' · victoire exceptionnelle':'')+'</h2><div class="big" style="font-size:34px;margin-top:8px">'+fmt(r.area)+'</div>'+(r.metrics?'<div class="small mute" style="margin-top:6px">Distance '+fmtDist(r.metrics.distance)+' · précision moyenne '+Math.round(r.metrics.avgAcc)+' m</div>':'')+'<div class="sp"></div><button class="btn sm" data-nav="map">Voir sur la carte</button></div>';
+  return '<div class="card" style="border-left:4px solid var(--ivoire)"><div class="label">Refusé par le serveur</div><p style="margin-top:4px">'+esc(r.msg)+'</p></div>';
+}
+function rRun(){
+  parkMap();
+  const st=server.load(),el=$('#s-run');el.style.overflowY='';
+  if(rec.active){
+    el.innerHTML='<div class="runsplit"><div class="runmap"><div class="mapslot" id="mapslot"></div><div class="gpswait '+(rec.pts.length||rec.sim?'hidden':'')+'" id="gpsWait"><div class="spinner"></div><b>Recherche du signal GPS…</b><span class="small mute">Reste à l\'extérieur, l\'écran allumé.</span></div></div>'+
+      '<div class="runpanel stack">'+(rec.sim?'<span class="pill lime">Simulation · aucune position réelle</span>':'')+
+      '<div class="hud"><div class="card"><div class="label">Distance</div><b id="hD">0 m</b></div><div class="card"><div class="label">Durée</div><b id="hT">0:00</b></div><div class="card"><div class="label">Précision</div><b id="hA">–</b></div><div class="card"><div class="label">Du départ</div><b id="hS">–</b></div></div>'+
+      '<p class="small mute" id="hMsg">'+({create:'Cours pour dessiner ta boucle, puis reviens près de ton point de départ.','attack-total':'Entoure entièrement le territoire ciblé, puis reviens à ton départ.','attack-partial':'Entre dans le territoire, puis ressors par un autre point de sa frontière.'})[rec.mode]+'</p>'+
+      '<button class="btn" data-act="stop">Terminer et envoyer au serveur</button><button class="btn ghost" data-act="cancel-run">Annuler la course</button></div></div>';
+    placeMap($('#mapslot'));return;
+  }
+  if(partialPreview){
+    el.innerHTML='<div class="runsplit"><div class="runmap"><div class="mapslot" id="mapslot"></div></div><div class="runpanel stack"><h2>Choisis la surface à revendiquer</h2><p class="small mute">Le serveur a découpé le territoire en deux parties sans chevauchement. Rien n\'est conquis tant qu\'il n\'a pas validé.</p>'+
+      '<button class="btn" data-act="claim:left">Zone verte · '+fmt(partialPreview.left.area)+'</button><button class="btn ivory" data-act="claim:right">Zone ivoire · '+fmt(partialPreview.right.area)+'</button><button class="btn ghost" data-act="cancel-preview">Annuler</button></div></div>';
+    placeMap($('#mapslot'));return;
+  }
+  const modes=[['create','Créer un territoire','Dessine une boucle et ferme-la.','loop'],['attack-total','Attaque totale','Entoure tout un territoire adverse.','sword'],['attack-partial','Attaque partielle','Traverse et découpe une partie.','route']];
+  el.style.overflowY='auto';
+  el.innerHTML='<div style="padding:max(14px,env(safe-area-inset-top)) 18px 28px" class="stack"><h1>Course</h1><p class="mute">Choisis ton objectif. Le GPS ne démarre qu\'au lancement.</p>'+resultCard()+
+    modes.map(m=>'<button class="choice '+(runMode===m[0]?'on':'')+'" data-act="mode:'+m[0]+'"><div class="ic" style="color:var(--lime)">'+ico(m[3])+'</div><div class="grow"><b>'+m[1]+'</b><div class="small mute">'+m[2]+'</div></div><div class="dot"></div></button>').join('')+
+    (lastResult&&lastResult.ok?'':(runMode==='create'?'':targetCard(st)))+
+    '<button class="btn" data-act="go-run" style="min-height:62px;font-size:17px" '+((runMode!=='create'&&!(selected&&st.territories[selected.id]&&st.territories[selected.id].owner!==meId))?'disabled':'')+'>'+ico('run')+' DÉMARRER</button>'+
+    '<div class="card"><div class="row"><div class="ic" style="color:var(--lime)">'+ico('shield')+'</div><p class="small mute">Sécurité d\'abord : respecte la circulation et reste dans des lieux sûrs. Ton point de départ n\'est jamais affiché.</p></div></div></div>';
+}
+
+/* ---------- CLASSEMENT ---------- */
+function rRank(){
+  const st=server.load(),S=Object.values(Engine.stats(st)).sort((a,b)=>b.area-a.area);
+  $('#s-rank').innerHTML='<div class="top"><h1 class="grow">Classement</h1></div><p class="mute small" style="margin:-8px 0 14px">Classé par surface possédée · joueurs présents sur cet appareil</p>'+
+    (S.length?'<div class="card" style="padding:4px 16px"><div class="list">'+S.map((s,i)=>'<div class="li" style="'+(s.id===meId?'background:rgba(199,240,0,.07);margin:0 -16px;padding:12px 16px;':'')+'"><div style="width:26px;font-weight:900;font-size:17px;color:'+(i<3?'var(--lime)':'var(--mute)')+'">'+(i+1)+'</div>'+avatar(s.id,40,s.name)+'<div class="grow"><b class="ell" style="display:block">'+esc(s.name)+(s.id===meId?' · toi':'')+(s.demo?' <span class="pill">démo</span>':'')+'</b><span class="mute small">'+s.count+' territoire'+(s.count>1?'s':'')+' · '+s.conquests+' conquête'+(s.conquests>1?'s':'')+'</span></div><div class="r">'+fmt(s.area)+'</div></div>').join('')+'</div></div>'
+      :'<div class="card empty">'+emptyArt()+'<h2>Classement vide</h2><p class="mute small" style="margin-top:6px">Les joueurs apparaîtront ici dès leur première conquête.</p></div>')+
+    '<div class="sechead"><h2>Territoires à conquérir</h2></div><div class="card" style="padding:4px 16px">'+targetsHtml(st,'see')+'</div>';
+}
+
+/* ---------- PROFIL ---------- */
+function streak(pid){const days=new Set(myRuns(pid).map(r=>new Date(r.t).toDateString()));let n=0,d=new Date();if(!days.has(d.toDateString()))d.setDate(d.getDate()-1);while(days.has(d.toDateString())){n++;d.setDate(d.getDate()-1);}return n;}
+function weekly(pid){
+  const out=[],rs=myRuns(pid),L=['D','L','M','M','J','V','S'];
+  for(let i=6;i>=0;i--){const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-i);const e=d.getTime()+864e5;
+    out.push({l:L[d.getDay()],m:rs.filter(r=>r.t>=d.getTime()&&r.t<e).reduce((s,r)=>s+(r.dist||0),0)});}
+  const wk=Date.now()-7*864e5,w=rs.filter(r=>r.t>=wk);
+  return{days:out,km:w.reduce((s,r)=>s+(r.dist||0),0),n:w.length,area:w.filter(r=>r.ok).reduce((s,r)=>s+(r.area||0),0)};
+}
+function weeklySvg(w){const mx=Math.max(100,...w.days.map(d=>d.m));
+  return '<svg viewBox="0 0 280 110" width="100%" height="110" role="img" aria-label="Distance des 7 derniers jours">'+w.days.map((d,i)=>{const h=Math.max(3,d.m/mx*72);return '<rect x="'+(i*40+6)+'" y="'+(86-h)+'" width="28" height="'+h+'" rx="6" fill="'+(d.m?'#C7F000':'rgba(244,241,232,.14)')+'"/><text x="'+(i*40+20)+'" y="104" text-anchor="middle" font-size="11" fill="rgba(244,241,232,.62)">'+d.l+'</text>';}).join('')+'</svg>';}
+function badgeList(pid,st){
+  const rs=myRuns(pid),S=Engine.stats(st)[pid]||{area:0},km=totalDist(pid)/1000,created=rs.filter(r=>r.mode==='create'&&r.ok).length,conq=rs.filter(r=>r.mode!=='create'&&r.ok).length,sk=streak(pid);
+  return [
+    ['Premier territoire','Valide une première boucle',created>=1,'flag'],['Premier assaut','Réussis une conquête',conq>=1,'sword'],
+    ['Stratège','Réussis 5 conquêtes',conq>=5,'crown'],['10 km','Parcours 10 km au total',km>=10,'route'],
+    ['50 km','Parcours 50 km au total',km>=50,'bolt'],['Un hectare','Possède 10 000 m²',S.area>=10000,'loop'],
+    ['3 jours de suite','Cours 3 jours d\'affilée',sk>=3,'shield'],['Un nouveau monde','Possède 100 000 m²',S.area>=100000,'map']];
+}
+function rProfile(){
+  const st=server.load(),m=st.players[meId],pf=getProf(meId),S=Engine.stats(st)[meId]||{area:0,count:0},lv=levelOf(xpOf(meId)),w=weekly(meId),bd=badgeList(meId,st),zs=st.zones.filter(z=>z.owner===meId);
+  const lvLbl={debutant:'Débutant',inter:'Intermédiaire',confirme:'Confirmé'}[pf.level]||'Non précisé';
+  $('#s-profile').innerHTML=
+   '<div class="top"><h1 class="grow">Profil</h1><button class="icon-btn" data-act="notif" aria-label="Notifications">'+ico('bell')+(unreadCount()?'<span class="dotb">'+unreadCount()+'</span>':'')+'</button></div>'+
+   '<div class="stack"><div class="card"><div class="row">'+avatar(meId,72,m.name)+'<div class="grow"><h2 class="ell">'+esc(m.name)+'</h2><div class="small mute ell">'+(pf.city||pf.country?esc([pf.city,pf.country].filter(Boolean).join(', ')):'Lieu non précisé')+' · '+lvLbl+'</div><div style="margin-top:6px"><span class="pill lime">Niv. '+lv.L+' · '+lv.name+'</span></div></div></div><div class="bar" style="margin:14px 0 6px"><i style="width:'+Math.round(lv.p*100)+'%"></i></div><div class="small mute">'+lv.xp+' / '+lv.hi+' XP</div></div>'+
+   '<div class="tiles"><div class="card ivory tile"><b>'+(S.area>=1e6?(S.area/1e6).toFixed(2).replace('.',','):Math.round(S.area).toString().replace(/\B(?=(\d{3})+(?!\d))/g,' '))+'</b><span class="label">'+(S.area>=1e6?'km²':'m²')+'</span></div><div class="card ivory tile"><b>'+S.count+'</b><span class="label">Territoires</span></div><div class="card ivory tile"><b>'+(totalDist(meId)/1000).toFixed(1).replace('.',',')+'</b><span class="label">km</span></div></div>'+
+   '<div class="card"><div class="row"><h2 class="grow">Cette semaine</h2><span class="small mute">7 derniers jours</span></div>'+weeklySvg(w)+'<div class="row small mute" style="justify-content:space-between"><span>'+fmtDist(w.km)+'</span><span>'+w.n+' course'+(w.n>1?'s':'')+'</span><span>+'+fmt(w.area)+'</span></div></div></div>'+
+   '<div class="sechead"><h2>Succès</h2><span class="small mute">'+bd.filter(b=>b[2]).length+' / '+bd.length+'</span></div><div class="badges">'+bd.map(b=>'<div class="card badge '+(b[2]?'':'lock')+'"><div class="c">'+ico(b[2]?b[3]:'lock')+'</div><b>'+b[0]+'</b><span>'+b[1]+'</span></div>').join('')+'</div>'+
+   '<div class="sechead"><h2>Historique des courses</h2></div><div class="card" style="padding:4px 16px">'+activityRows(meId,8)+'</div>'+
+   '<div class="sechead"><h2>Historique des conquêtes</h2></div><div class="card" style="padding:4px 16px">'+conquestRows(st,meId,8)+'</div>'+
+   '<div class="sechead"><h2>Paramètres et confidentialité</h2></div><div class="card stack">'+
+     '<button class="btn ghost" data-act="edit-profile">Modifier mon profil</button>'+
+     '<div><div class="label">Zones de confidentialité</div><p class="small mute" style="margin:4px 0 8px">Aucun territoire publié ne peut inclure ces zones. Le point de départ de tes courses est toujours masqué (rayon '+CFG.startPrivacyRadius+' m) et n\'est jamais stocké.</p>'+
+       (zs.length?zs.map(z=>'<div class="row" style="padding:6px 0"><div class="grow ell">'+esc(z.label)+' · '+z.r+' m</div><button class="btn sm ghost" data-act="del-zone:'+z.id+'">Retirer</button></div>').join(''):'<p class="small mute">Aucune zone définie.</p>')+
+       '<button class="btn sm ghost" style="margin-top:8px" data-act="zone-sheet">Ajouter une zone</button></div>'+
+     '<button class="btn ghost" data-act="notif-enable">Activer les notifications du navigateur</button>'+
+     '<button class="btn ghost" data-act="dev-toggle">'+ico('dev')+' Espace développeur '+(devOpen?'▲':'▼')+'</button>'+(devOpen?devHtml(st):'')+'</div>';
+}
+function devHtml(st){
+  const players=Object.values(st.players);
+  return '<div class="stack"><p class="small mute">Outils réservés aux tests. Les simulations n\'utilisent aucune position réelle, sont marquées « démo » et ne donnent ni distance ni XP.</p>'+
+   '<label class="field"><span class="label">Joueur actif</span><select id="selPlayer">'+players.map(p=>'<option value="'+p.id+'"'+(p.id===meId?' selected':'')+'>'+esc(p.name)+(p.demo?' (démo)':'')+'</option>').join('')+'</select></label>'+
+   '<button class="btn sm full ghost" data-act="sim:create">Simuler une boucle</button>'+
+   '<button class="btn sm full ghost" data-act="sim:attack-total">Simuler une attaque totale (cible sélectionnée)</button>'+
+   '<button class="btn sm full ghost" data-act="sim:attack-partial">Simuler une attaque partielle (cible sélectionnée)</button>'+
+   '<button class="btn sm full ghost" data-act="add-rival">Ajouter un rival de démo sur la carte</button>'+
+   '<button class="btn sm full" data-act="run-tests">Lancer les tests géographiques</button>'+
+   (testResults?testResults.map(t=>'<div class="card" style="border-left:4px solid '+(t.ok?'var(--lime)':'var(--ivoire)')+'"><b>'+(t.ok?'✓':'✗')+' Test '+t.id+' — '+esc(t.name)+'</b><div class="small mute" style="white-space:pre-wrap">'+esc(t.detail)+'</div></div>').join(''):'')+
+   '<table>'+[['Surface minimale (création)',fmt(CFG.minAreaCreate)],['Surface minimale (partielle)',fmt(CFG.minAreaPartial)],['Distance minimale (boucle)',CFG.minDistanceLoop+' m'],['Précision moyenne max',CFG.maxAvgAccuracy+' m'],['Vitesse moyenne max',(CFG.softSpeed*3.6).toFixed(0)+' km/h'],['Saut impossible','> '+(CFG.maxSpeedSegment*3.6).toFixed(0)+' km/h'],['Couverture attaque totale',Math.round(CFG.coverageTotal*100)+' %'],['Protection nouveaux joueurs',CFG.newPlayerHours+' h'],['Délai entre 2 attaques',CFG.attackCooldownMin+' min'],['Plafond de conquêtes',CFG.dailyAttackCap+' / 24 h']].map(r=>'<tr><td>'+r[0]+'</td><td>'+r[1]+'</td></tr>').join('')+'</table>'+
+   '<p class="small mute">Données enregistrées uniquement dans ce navigateur (prototype sans serveur distant).</p>'+
+   '<button class="btn sm full ghost" data-act="export">Exporter les données (JSON)</button><button class="btn sm full warn" data-act="reset">Tout effacer</button></div>';
+}
+
+/* ---------- feuilles (sheets) ---------- */
+function openSheet(html){$('#sheetPan').innerHTML='<div class="grab"></div>'+html;$('#sheet').classList.add('on');}
+function closeSheet(){$('#sheet').classList.remove('on');}
+function notifSheet(){
+  const st=server.load(),ns=(st.notifications[meId]||[]).slice().reverse(),ev=st.events.slice(-12).reverse();
+  openSheet('<h2>Notifications</h2><div class="sp"></div>'+(ns.length?'<div class="list">'+ns.map(n=>'<div class="li" style="align-items:flex-start"><div class="ic">'+ico('shield')+'</div><div class="grow"><div>'+esc(n.text)+'</div><span class="mute small">'+rel(n.t)+'</span></div></div>').join('')+'</div>':'<div class="empty">'+emptyArt()+'<p class="mute small">Aucune alerte pour l\'instant.</p></div>')+
+    '<div class="sechead"><h2>Événements récents</h2></div>'+(ev.length?'<div class="list">'+ev.map(e=>'<div class="li"><div class="grow small">'+(e.type==='creation'?esc(pname(st,e.attacker))+' crée '+fmt(e.area):esc(pname(st,e.attacker))+' prend '+fmt(e.area)+' à '+esc(pname(st,e.defender))+' ('+(e.kind==='total'?'totale':'partielle')+')')+'</div><span class="mute small">'+rel(e.t)+'</span></div>').join('')+'</div>':'<p class="mute small">Rien pour l\'instant.</p>'));
+  server.submit({type:'markRead',playerId:meId});unreadSeen=0;setTimeout(render,0);
+}
+function xpSheet(){openSheet('<h2>Comment gagner de l\'XP</h2><div class="stack" style="margin-top:12px"><p>1 XP tous les 10 m parcourus lors d\'une course réelle.</p><p>+1 XP par tranche de 500 m² validée par le serveur (création ou conquête).</p><p class="mute small">Les simulations de l\'espace développeur ne donnent pas d\'XP. Niveau suivant : 100 × niveau² XP au total.</p><button class="btn" data-act="close-sheet">Compris</button></div>');}
+function zoneSheet(){openSheet('<h2>Nouvelle zone</h2><div class="stack" style="margin-top:12px"><p class="small mute">La zone est créée au centre de la carte actuellement affichée. Place la carte sur ton domicile ou ton école avant de valider.</p><label class="field"><span class="label">Nom</span><input id="zoneLabel" maxlength="40" placeholder="Ex. maison"></label><label class="field"><span class="label">Rayon (30 à 300 m)</span><input id="zoneR" type="number" min="30" max="300" value="100" inputmode="numeric"></label><button class="btn" data-act="zone-add">Ajouter</button><button class="btn ghost" data-act="close-sheet">Annuler</button></div>');}
+const COUNTRIES=['Côte d\'Ivoire','Sénégal','Mali','Burkina Faso','Ghana','Bénin','Togo','Guinée','Cameroun','Nigeria','Maroc','France','Belgique','Canada','Autre'];
+const countryOpts=sel=>'<option value="">Choisir…</option>'+COUNTRIES.map(c=>'<option'+(c===sel?' selected':'')+'>'+esc(c)+'</option>').join('');
+const LEVELS_UI=[['debutant','Débutant','Je commence ou je reprends la course.'],['inter','Intermédiaire','Je cours régulièrement.'],['confirme','Confirmé','Je m\'entraîne de façon soutenue.']];
+function editSheet(){
+  const pf=getProf(meId);
+  openSheet('<h2>Modifier mon profil</h2><div class="stack" style="margin-top:12px"><div class="row">'+avatar(meId,64,me().name)+'<button class="btn sm ghost" data-act="pick-photo">Changer la photo</button></div><p class="small mute">Le pseudo ne peut pas être modifié dans cette version.</p>'+
+    '<label class="field"><span class="label">Pays</span><select id="eCountry">'+countryOpts(pf.country)+'</select></label><label class="field"><span class="label">Ville</span><input id="eCity" maxlength="40" value="'+esc(pf.city||'')+'"></label>'+
+    '<label class="field"><span class="label">Niveau sportif</span><select id="eLevel"><option value="">Non précisé</option>'+LEVELS_UI.map(l=>'<option value="'+l[0]+'"'+(pf.level===l[0]?' selected':'')+'>'+l[1]+'</option>').join('')+'</select></label>'+
+    '<button class="btn" data-act="edit-save">Enregistrer</button><button class="btn ghost" data-act="close-sheet">Annuler</button></div>');
+}
+const me=()=>server.load().players[meId];
+
+/* ---------- photo de profil ---------- */
+let photoTarget=null;
+function readAvatar(file,cb){const img=new Image(),url=URL.createObjectURL(file);
+  img.onload=()=>{const c=document.createElement('canvas'),s=256;c.width=c.height=s;const m=Math.min(img.width,img.height);c.getContext('2d').drawImage(img,(img.width-m)/2,(img.height-m)/2,m,m,0,0,s,s);URL.revokeObjectURL(url);cb(c.toDataURL('image/jpeg',.82));};
+  img.onerror=()=>{URL.revokeObjectURL(url);cb(null);};img.src=url;}
+$('#fileAvatar').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+  readAvatar(f,d=>{if(!d){toast('Image illisible.');return;}
+    if(photoTarget==='onb'){ob.data.avatar=d;obRender();}else{setProf(meId,{avatar:d});editSheet();render();}});});
+
+/* ---------- COURSE : enregistrement GPS réel (moteur inchangé) ---------- */
+function startRecording(mode,sim){
+  if(!ensureMe())return;
+  lastResult=null;partialPreview=null;previewGroup&&previewGroup.clearLayers();
+  Object.assign(rec,{active:true,mode,sim:!!sim,pts:[],dist:0,lastAcc:null,speed:0,t0:Date.now(),targetId:selected?selected.id:null,baseVersion:selected?selected.version:null,startLL:null});
+  trackLine&&trackLine.setLatLngs([]);
+  go('run');
+  if(cur!=='run')show('run');else render();
+  if(sim){runSim(mode);}else{
+    if(!navigator.geolocation){stopRec();lastResult={ok:false,code:'GPS',msg:'La géolocalisation n\'est pas disponible sur cet appareil.'};render();return;}
+    rec.watch=navigator.geolocation.watchPosition(onPos,onPosErr,{enableHighAccuracy:true,maximumAge:0,timeout:20000});
+    if(navigator.wakeLock)navigator.wakeLock.request('screen').then(w=>rec.wake=w).catch(()=>{});
+  }
+  tickHud();
+}
+function onPos(p){const c=p.coords;if(!isFinite(c.latitude)||!isFinite(c.longitude))return;
+  addPoint({lat:c.latitude,lon:c.longitude,t:p.timestamp,acc:c.accuracy});rec.speed=(c.speed!==null&&isFinite(c.speed))?c.speed:0;
+  if(map&&rec.pts.length===1)map.setView([c.latitude,c.longitude],17);}
+function onPosErr(e){
+  const msg=({1:'Localisation refusée. Autorise la position pour RUN EMPIRE dans ton navigateur, puis recommence. Aucune position n\'est inventée.',2:'Position indisponible : sors à l\'air libre et vérifie que le GPS est activé.',3:'Délai dépassé en attendant le signal GPS.'})[e.code]||'Erreur de géolocalisation.';
+  stopRec();lastResult={ok:false,code:'GPS',msg:msg+(location.protocol==='file:'?' (Astuce : ouvre l\'application via https ou localhost ; certains navigateurs bloquent le GPS sur un fichier local.)':'')};render();}
+function addPoint(pt){
+  if(rec.pts.length){const l=rec.pts[rec.pts.length-1];rec.dist+=Engine.haversine([l.lat,l.lon],[pt.lat,pt.lon]);}else rec.startLL=[pt.lat,pt.lon];
+  rec.pts.push(pt);rec.lastAcc=pt.acc;
+  if(trackLine){trackLine.addLatLng([pt.lat,pt.lon]);if(!rec.sim&&rec.pts.length%5===0)map.panTo([pt.lat,pt.lon]);}
+  const w=$('#gpsWait');if(w)w.classList.add('hidden');
+}
+function tickHud(){
+  if(!rec.active)return;
+  const s=Math.round((Date.now()-rec.t0)/1000);
+  const d=$('#hD');if(d){d.textContent=fmtDist(rec.dist);$('#hT').textContent=fmtDur(s);$('#hA').textContent=rec.lastAcc?Math.round(rec.lastAcc)+' m':'–';
+    const l=rec.pts[rec.pts.length-1];$('#hS').textContent=l&&rec.startLL?fmtDist(Engine.haversine(rec.startLL,[l.lat,l.lon])):'–';
+    const msg=$('#hMsg');if(msg&&!rec.sim&&rec.speed>CFG.softSpeed)msg.innerHTML='<b>Vitesse élevée : ne conquiers pas en véhicule et reste prudent(e).</b>';}
+  const rb=$('#runbarT');if(rb)rb.textContent='Course en cours · '+fmtDur(s)+' · '+fmtDist(rec.dist);
+  setTimeout(tickHud,1000);
+}
+function stopRec(){rec.active=false;if(rec.watch!==null){navigator.geolocation.clearWatch(rec.watch);rec.watch=null;}
+  if(rec.simTimer){clearInterval(rec.simTimer);rec.simTimer=null;}if(rec.wake){try{rec.wake.release();}catch(e){}rec.wake=null;}}
+function runMeta(extra){return Object.assign({pid:meId,t:Date.now(),mode:rec.mode,dist:rec.dist,dur:(Date.now()-rec.t0)/1000,sim:rec.sim},extra);}
+let pendingMeta=null;
+function finishRec(){
+  const mode=rec.mode,track=rec.pts.slice(),tid=rec.targetId,bv=rec.baseVersion,meta=runMeta({});stopRec();
+  if(track.length<2){lastResult={ok:false,code:'PEU_DE_POINTS',msg:'Aucun point GPS enregistré.'};render();return;}
+  if(mode==='create'){lastResult=server.submit({type:'create',playerId:meId,track},Date.now());logRun(Object.assign(meta,{ok:lastResult.ok,area:lastResult.ok?lastResult.area:0,code:lastResult.code}));afterResult();}
+  else if(mode==='attack-total'){lastResult=server.submit({type:'attack',playerId:meId,targetId:tid,mode:'total',baseVersion:bv,track},Date.now());logRun(Object.assign(meta,{ok:lastResult.ok,area:lastResult.ok?lastResult.area:0,code:lastResult.code}));afterResult();}
+  else{
+    const t=server.load().territories[tid];if(!t){lastResult={ok:false,code:'INTROUVABLE',msg:'Territoire introuvable.'};render();return;}
+    const pv=Engine.previewPartial(t.ring,track,Date.now());
+    if(!pv.ok){lastResult=pv;logRun(Object.assign(meta,{ok:false,area:0,code:pv.code}));render();return;}
+    partialPreview={tid,bv,track,left:pv.left,right:pv.right};pendingMeta=meta;
+    render();previewGroup.clearLayers();
+    L.polygon(pv.left.ringLL,{color:'#C7F000',weight:3,dashArray:'6 6',fillColor:'#C7F000',fillOpacity:.35}).addTo(previewGroup);
+    L.polygon(pv.right.ringLL,{color:'#F4F1E8',weight:3,dashArray:'6 6',fillColor:'#F4F1E8',fillOpacity:.25}).addTo(previewGroup);
+  }
+}
+function afterResult(){
+  previewGroup&&previewGroup.clearLayers();trackLine&&trackLine.setLatLngs([]);partialPreview=null;
+  if(lastResult.ok){if(lastResult.exceptional)toast('Victoire exceptionnelle · '+fmt(lastResult.area));selected=null;}
+  render();
+}
+function claim(side){
+  const pv=partialPreview;if(!pv)return;
+  lastResult=server.submit({type:'attack',playerId:meId,targetId:pv.tid,mode:'partial',side,baseVersion:pv.bv,track:pv.track},Date.now());
+  if(pendingMeta)logRun(Object.assign(pendingMeta,{ok:lastResult.ok,area:lastResult.ok?lastResult.area:0,code:lastResult.code}));pendingMeta=null;afterResult();
+}
+
+/* ---------- simulation (espace développeur uniquement) ---------- */
+function runSim(mode){
+  ensureMap();if(!map){stopRec();toast('Carte indisponible : simulation impossible.');render();return;}
+  const c=map.getCenter(),rnd=Engine.mulberry32(Date.now()&0xffff);let wps,origin=[c.lat,c.lng];
+  if(mode==='create'){wps=Engine.Gen.irregularLoop(rnd,110+rnd()*40);}
+  else{
+    const t=server.load().territories[rec.targetId];if(!t){stopRec();render();return;}
+    const ring=t.ring,tp=Engine.makeProj(ring[0]),xy=ring.map(tp.fwd);let cx=0,cy=0;xy.forEach(p=>{cx+=p[0];cy+=p[1];});cx/=xy.length;cy/=xy.length;
+    const R=Math.max(...xy.map(p=>Math.hypot(p[0]-cx,p[1]-cy)));origin=ring[0];
+    if(mode==='attack-total'){
+      const push=p=>{const dx=p[0]-cx,dy=p[1]-cy,d=Math.hypot(dx,dy)||1;return[p[0]+dx/d*18,p[1]+dy/d*18];};
+      const pv=xy.map(push),s=[(pv[0][0]+pv[pv.length-1][0])/2,(pv[0][1]+pv[pv.length-1][1])/2];wps=[s].concat(pv,[s]);}
+    else{const a=rnd()*Math.PI*2,u=[Math.cos(a),Math.sin(a)],v=[-u[1],u[0]],o=0.22*R;
+      wps=[[cx-u[0]*R*1.5,cy-u[1]*R*1.5],[cx-u[0]*R*.25+v[0]*o,cy-u[1]*R*.25+v[1]*o],[cx+u[0]*R*.25+v[0]*o,cy+u[1]*R*.25+v[1]*o],[cx+u[0]*R*1.5,cy+u[1]*R*1.5]];}
+  }
+  playSim(Engine.Gen.makeTrack(wps,{origin,seed:Date.now()&0xffff,speed:3,interval:4}));
+}
+function playSim(tr){
+  tr=Engine.Gen.at(tr,Date.now()-1000);let i=0;
+  rec.simTimer=setInterval(()=>{for(let k=0;k<3&&i<tr.length;k++,i++)addPoint(tr[i]);
+    if(i===1&&map)map.panTo([tr[0].lat,tr[0].lon]);
+    if(i>=tr.length){clearInterval(rec.simTimer);rec.simTimer=null;setTimeout(()=>{if(rec.active)finishRec();},400);}},40);
+}
+function addRival(){
+  ensureMap();if(!map)return;const names=['Mamadou','Adjoua','Kouassi','Fatou','Ibrahim','Aïcha','Serge','Nadège'];
+  const st=server.load(),used=Object.values(st.players).map(p=>p.name),name=names.find(n=>!used.includes(n))||('Rival '+(Object.keys(st.players).length+1));
+  const pr=server.submit({type:'createPlayer',name,demo:true},Date.now());if(!pr.ok){toast(pr.msg);return;}
+  const c=map.getCenter(),rnd=Engine.mulberry32((Date.now()>>3)&0xffff),ang=rnd()*Math.PI*2,off=[Math.cos(ang)*(250+rnd()*150),Math.sin(ang)*(250+rnd()*150)];
+  const o=Engine.makeProj([c.lat,c.lng]).inv(off);
+  const tr=Engine.Gen.at(Engine.Gen.makeTrack(Engine.Gen.irregularLoop(rnd,100+rnd()*40),{origin:o,seed:Date.now()&0xffff}),Date.now()-1000);
+  const r=server.submit({type:'create',playerId:pr.player,track:tr},Date.now());
+  toast(r.ok?'Rival de démo ajouté : '+name:'Rival créé sans territoire : '+r.msg);render();
+}
+
+/* ---------- ONBOARDING ---------- */
+const ob={step:1,data:{pseudo:'',avatar:null,country:'',city:'',level:'',gps:null}};
+const OB_TOTAL=9;
+function obRender(){
+  const o=$('#onb'),d=ob.data,s=ob.step;let body='',cta='',skip='';
+  const dots='<div class="ob-dots">'+Array.from({length:OB_TOTAL},(_,i)=>'<i class="'+(i<s?'on':'')+'"></i>').join('')+'</div>';
+  if(s===1){body='<div style="text-align:center;padding-top:6vh"><svg width="150" height="150" viewBox="0 0 300 300" fill="none" aria-hidden="true"><polygon points="150,28 238,52 272,128 244,214 168,270 86,252 38,188 34,108 78,50 128,32" fill="#C7F000" fill-opacity=".14" stroke="#C7F000" stroke-width="5" stroke-linejoin="round"/><circle cx="150" cy="28" r="9" fill="#C7F000"/></svg><div class="sp"></div><h1 style="margin-top:22px">Bienvenue dans<br>RUN EMPIRE</h1><p class="mute" style="margin-top:12px">Cours, ferme ta boucle et transforme chaque sortie en territoire.</p></div>';cta='<button class="btn" data-ob="next">Commencer</button>';}
+  if(s===2){const st=server.load(),ex=Object.values(st.players).filter(p=>!p.demo);
+    body='<h1>Ton compte</h1><p class="mute" style="margin:8px 0 18px">Crée ton profil en quelques secondes. Aucun e-mail ni numéro de téléphone demandé.</p><div class="stack">'+
+      '<button class="btn" data-ob="next">Créer mon profil</button>'+
+      '<button class="btn ghost" disabled>Google · bientôt disponible</button>'+
+      (ex.length?'<div class="label" style="margin-top:20px">Se reconnecter</div>'+ex.map(p=>'<button class="choice" data-ob="login:'+p.id+'">'+avatar(p.id,40,p.name)+'<div class="grow"><b class="ell" style="display:block">'+esc(p.name)+'</b><span class="small mute">Profil enregistré sur cet appareil</span></div></button>').join(''):'')+
+      '<p class="small mute">Tes données restent sur cet appareil. La connexion par compte en ligne n\'est pas encore disponible.</p></div>';}
+  if(s===3){body='<h1>Ton pseudonyme</h1><p class="mute" style="margin:8px 0 18px">C\'est le nom que verront les autres joueurs.</p><label class="field"><span class="label">Pseudonyme</span><input id="obPseudo" maxlength="24" autocomplete="off" autocapitalize="off" value="'+esc(d.pseudo)+'" placeholder="Ex. Koffi_Runner"></label><div class="err" id="obErr"></div><p class="small mute">3 à 24 caractères : lettres, chiffres, point, tiret ou underscore.</p>';cta='<button class="btn" data-ob="next" id="obNext" '+(validPseudo(d.pseudo)?'':'disabled')+'>Continuer</button>';}
+  if(s===4){body='<h1>Photo de profil</h1><p class="mute" style="margin:8px 0 22px">Facultatif. La photo reste sur ton appareil.</p><div style="display:flex;flex-direction:column;align-items:center;gap:18px">'+
+      '<div class="av" style="width:128px;height:128px;font-size:46px;'+(d.avatar?'background-image:url('+d.avatar+')':'')+'">'+(d.avatar?'':initials(d.pseudo))+'</div><button class="btn sm ghost" data-ob="photo">'+ico('cam')+' '+(d.avatar?'Changer la photo':'Choisir une photo')+'</button></div>';cta='<button class="btn" data-ob="next">Continuer</button>';skip=d.avatar?'':'<button class="link" data-ob="next">Passer</button>';}
+  if(s===5){body='<h1>Où cours-tu&nbsp;?</h1><p class="mute" style="margin:8px 0 18px">Pour te situer dans le classement. Facultatif.</p><div class="stack"><label class="field"><span class="label">Pays</span><select id="obCountry">'+countryOpts(d.country)+'</select></label><label class="field"><span class="label">Ville</span><input id="obCity" maxlength="40" value="'+esc(d.city)+'" placeholder="Ex. Abidjan"></label></div>';cta='<button class="btn" data-ob="next">Continuer</button>';skip='<button class="link" data-ob="skip5">Passer</button>';}
+  if(s===6){body='<h1>Ton niveau sportif</h1><p class="mute" style="margin:8px 0 18px">Pour adapter ton expérience. Tu pourras le modifier.</p><div class="stack">'+LEVELS_UI.map(l=>'<button class="choice '+(d.level===l[0]?'on':'')+'" data-ob="level:'+l[0]+'"><div class="grow"><b>'+l[1]+'</b><div class="small mute">'+l[2]+'</div></div><div class="dot"></div></button>').join('')+'</div>';cta='<button class="btn" data-ob="next" '+(d.level?'':'disabled')+'>Continuer</button>';skip='<button class="link" data-ob="next">Passer</button>';}
+  if(s===7){body='<h1>Comment conquérir</h1><p class="mute" style="margin:8px 0 20px">Trois étapes, aucune limite de forme.</p><div class="stack">'+
+      [['Dessine ta boucle','Cours dans les rues et chemins de ton choix : ton tracé réel devient ta frontière.'],['Ferme-la','Reviens près de ton départ. Le serveur vérifie le GPS, calcule la surface et t\'attribue le territoire.'],['Attaque et défends','Prends tout ou une partie d\'un territoire adverse. Reconquiers ce qu\'on t\'a pris.']].map((x,i)=>'<div class="step"><div class="n">'+(i+1)+'</div><div><b>'+x[0]+'</b><p class="small mute">'+x[1]+'</p></div></div>').join('')+'</div><div class="card" style="margin-top:20px"><div class="row"><div class="ic" style="color:var(--lime)">'+ico('shield')+'</div><p class="small mute">Ton point de départ n\'est jamais affiché. La sécurité passe toujours avant le jeu.</p></div></div>';cta='<button class="btn" data-ob="next">J\'ai compris</button>';}
+  if(s===8){const g=d.gps;body='<h1>Localisation</h1><p class="mute" style="margin:8px 0 18px">RUN EMPIRE n\'utilise ta position que pendant une course. Elle est demandée au moment de partir si tu préfères attendre.</p><div class="card"><div class="row"><div class="ic" style="color:var(--lime)">'+ico('pin')+'</div><div class="grow small">'+(g==='ok'?'<b>Localisation autorisée.</b>':g==='no'?'<b>Localisation refusée.</b> Tu pourras l\'autoriser plus tard depuis ton navigateur.':g==='wait'?'<b>En attente de ta réponse…</b>':'Ton navigateur va te demander l\'autorisation.')+'</div></div></div>';
+    cta=g==='ok'||g==='no'?'<button class="btn" data-ob="next">Continuer</button>':'<button class="btn" data-ob="gps" '+(g==='wait'?'disabled':'')+'>Autoriser la localisation</button>';skip=g==='ok'||g==='no'?'':'<button class="link" data-ob="next">Plus tard, au moment de courir</button>';}
+  if(s===9){body='<div style="text-align:center;padding-top:8vh"><div class="av" style="width:112px;height:112px;margin:0 auto;font-size:40px;'+(d.avatar?'background-image:url('+d.avatar+')':'')+'">'+(d.avatar?'':initials(d.pseudo))+'</div><h1 style="margin-top:22px">Prêt, '+esc(d.pseudo)+'</h1><p class="mute" style="margin-top:10px">Ton empire commence avec ta première boucle.</p></div>';cta='<button class="btn" data-ob="finish">Accéder au tableau de bord</button>';}
+  o.innerHTML='<div class="ob-top"><button class="ob-back" data-ob="back" aria-label="Retour" '+(s===1?'hidden':'')+'>'+ico('back')+'</button>'+dots+'</div><div class="ob-body">'+body+'</div><div class="ob-foot">'+cta+skip+'</div>';
+  const inp=$('#obPseudo');if(inp){inp.oninput=()=>{ob.data.pseudo=inp.value.trim();const ok=validPseudo(ob.data.pseudo);$('#obNext').disabled=!ok;$('#obErr').textContent=ob.data.pseudo&&!ok?'Pseudonyme invalide.':'';};}
+  const cs=$('#obCountry');if(cs)cs.onchange=()=>ob.data.country=cs.value;const ci=$('#obCity');if(ci)ci.oninput=()=>ob.data.city=ci.value.trim();
+}
+const validPseudo=p=>/^[\p{L}0-9_.-]{3,24}$/u.test(p||'');
+function obAct(a){
+  const d=ob.data;
+  if(a==='next'){if(ob.step===3&&!validPseudo(d.pseudo))return;ob.step=Math.min(OB_TOTAL,ob.step+1);obRender();}
+  else if(a==='back'){ob.step=Math.max(1,ob.step-1);obRender();}
+  else if(a==='skip5'){d.country='';d.city='';ob.step=6;obRender();}
+  else if(a.startsWith('level:')){d.level=a.slice(6);obRender();}
+  else if(a==='photo'){photoTarget='onb';$('#fileAvatar').click();}
+  else if(a==='gps'){d.gps='wait';obRender();
+    if(!navigator.geolocation){d.gps='no';obRender();return;}
+    navigator.geolocation.getCurrentPosition(()=>{d.gps='ok';obRender();},()=>{d.gps='no';obRender();},{enableHighAccuracy:true,timeout:20000});}
+  else if(a.startsWith('login:')){meId=a.slice(6);localStorage.setItem(ME,meId);enterApp();}
+  else if(a==='finish'){
+    const r=server.submit({type:'createPlayer',name:d.pseudo},Date.now());
+    if(!r.ok){toast(r.msg);ob.step=3;obRender();return;}
+    meId=r.player;localStorage.setItem(ME,meId);setProf(meId,{avatar:d.avatar,country:d.country,city:d.city,level:d.level,created:Date.now()});enterApp();}
+}
+
+/* ---------- démarrage ---------- */
+function enterApp(){
+  $('#onb').classList.add('hidden');$('#app').classList.remove('hidden');
+  const n=location.hash.slice(1);cur=SCREENS.includes(n)?n:'home';if(location.hash!=='#'+cur)history.replaceState(null,'','#'+cur);show(cur);
+}
+function afterSplash(){
+  $('#splash').classList.add('out');setTimeout(()=>$('#splash').remove(),600);
+  if(ensureMe())enterApp();else{$('#onb').classList.remove('hidden');obRender();}
+}
+(function splash(){let done=false;const end=()=>{if(done)return;done=true;afterSplash();};setTimeout(end,3600);$('#splash').addEventListener('click',end);})();
+
+/* ---------- événements ---------- */
+document.addEventListener('click',e=>{
+  const ob_=e.target.closest('[data-ob]');if(ob_){obAct(ob_.dataset.ob);return;}
+  const nv=e.target.closest('[data-nav]');if(nv){go(nv.dataset.nav);return;}
+  const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;
+  if(a.startsWith('pick:')){selectTerritory(a.slice(5),true);return;}
+  if(a.startsWith('see:')){selectTerritory(a.slice(4));return;}
+  if(a==='unpick'){selected=null;rRun();return;}
+  if(a.startsWith('mode:')){runMode=a.slice(5);lastResult=null;rRun();return;}
+  if(a.startsWith('atk:')){runMode=a==='atk:total'?'attack-total':'attack-partial';lastResult=null;go('run');return;}
+  if(a.startsWith('claim:')){claim(a.slice(6));return;}
+  if(a.startsWith('sim:')){closeSheet();startRecording(a.slice(4),true);return;}
+  if(a.startsWith('del-zone:')){server.submit({type:'removeZone',playerId:meId,id:a.slice(9)});render();return;}
+  switch(a){
+    case 'start-run':runMode='create';lastResult=null;go('run');break;
+    case 'go-run':startRecording(runMode,false);break;
+    case 'stop':finishRec();break;
+    case 'cancel-run':stopRec();trackLine&&trackLine.setLatLngs([]);lastResult=null;render();break;
+    case 'cancel-preview':if(pendingMeta)logRun(Object.assign(pendingMeta,{ok:false,area:0,code:'ANNULEE'}));pendingMeta=null;partialPreview=null;previewGroup.clearLayers();trackLine&&trackLine.setLatLngs([]);render();break;
+    case 'deselect':selected=null;rMap();break;
+    case 'legend':legendOpen=!legendOpen;rMap();break;
+    case 'locate':{if(!navigator.geolocation||!map){toast('Localisation indisponible');break;}
+      navigator.geolocation.getCurrentPosition(p=>{const ll=[p.coords.latitude,p.coords.longitude];map.setView(ll,17);if(meMarker)map.removeLayer(meMarker);meMarker=L.circle(ll,{radius:p.coords.accuracy,color:'#C7F000',weight:1,fillOpacity:.15}).addTo(map);},
+        err=>toast(({1:'Localisation refusée : autorise-la dans ton navigateur.',2:'Position indisponible.',3:'Délai dépassé.'})[err.code]||'Erreur de localisation'),{enableHighAccuracy:true,timeout:15000});break;}
+    case 'notif':notifSheet();break;
+    case 'xp-info':xpSheet();break;
+    case 'close-sheet':closeSheet();break;
+    case 'edit-profile':editSheet();break;
+    case 'pick-photo':photoTarget='edit';$('#fileAvatar').click();break;
+    case 'edit-save':setProf(meId,{country:$('#eCountry').value,city:$('#eCity').value.trim(),level:$('#eLevel').value});closeSheet();render();toast('Profil mis à jour');break;
+    case 'zone-sheet':zoneSheet();break;
+    case 'zone-add':{ensureMap();if(!map){toast('Carte indisponible');break;}const c=map.getCenter();const r=server.submit({type:'addZone',playerId:meId,lat:c.lat,lon:c.lng,r:+$('#zoneR').value,label:$('#zoneLabel').value||'Lieu sensible'});if(!r.ok)toast(r.msg);closeSheet();render();break;}
+    case 'notif-enable':if('Notification' in window)Notification.requestPermission().then(p=>toast(p==='granted'?'Notifications activées':'Notifications refusées'));else toast('Non pris en charge ici');break;
+    case 'dev-toggle':devOpen=!devOpen;rProfile();break;
+    case 'run-tests':testResults=Engine.runTests();rProfile();break;
+    case 'add-rival':addRival();break;
+    case 'export':{const blob=new Blob([JSON.stringify({etat:server.load(),courses:runs(),profils:profiles()},null,1)],{type:'application/json'});const u=URL.createObjectURL(blob),l=document.createElement('a');l.href=u;l.download='run-empire-donnees.json';l.click();setTimeout(()=>URL.revokeObjectURL(u),1000);break;}
+    case 'reset':if(confirm('Effacer tous les territoires, joueurs et historiques de ce navigateur ?')){[KEY,ME,PROF,RUNS].forEach(k=>localStorage.removeItem(k));location.hash='';location.reload();}break;
+  }
+});
+document.addEventListener('change',e=>{if(e.target.id==='selPlayer'){meId=e.target.value;localStorage.setItem(ME,meId);selected=null;render();}});
+window.addEventListener('storage',e=>{if(e.key===KEY&&!rec.active)render();});
+
+let unreadSeen=0;
+setInterval(()=>{
+  if(!meId||$('#app').classList.contains('hidden'))return;
+  const ns=(server.load().notifications[meId]||[]).filter(n=>!n.read);
+  if(ns.length>unreadSeen&&'Notification' in window&&Notification.permission==='granted')new Notification('RUN EMPIRE',{body:ns[ns.length-1].text});
+  if(ns.length!==unreadSeen){unreadSeen=ns.length;if(!rec.active&&!partialPreview&&(cur==='home'||cur==='profile'))render();}
+},3000);
+})();
+if('serviceWorker' in navigator){
+  window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{});});
+}
+</script>
+</body>
+</html>
