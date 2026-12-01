@@ -1,7 +1,7 @@
 {
-  "name": "RUN EMPIRE",
-  "short_name": "RUN EMPIRE",
-  "description": "RUN EMPIRE : course GPS et conquête territoriale.",
+  "name": "TERRA RUN",
+  "short_name": "TERRA RUN",
+  "description": "TERRA RUN : course GPS et conquete territoriale.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
