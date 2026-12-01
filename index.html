@@ -153,6 +153,19 @@ select option{background:var(--ink2);color:var(--cream)}
 @keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 #onboarding{position:fixed;inset:0;z-index:100;background:var(--black);overflow-y:auto;padding:calc(var(--st) + 20px) 20px 40px;max-width:480px;margin:0 auto}
 #onboarding h1,#login h1{font-size:30px;margin:6px 0 6px}
+.reg-steps{display:flex;gap:6px;justify-content:center;margin:4px 0 20px}
+.reg-steps .dot{width:30px;height:4px;border-radius:99px;background:var(--ink3)}
+.reg-steps .dot.on{background:var(--lime)}
+#onboarding .step{display:none}
+#onboarding .step.active{display:block;animation:regIn .25s ease}
+@keyframes regIn{from{opacity:0;transform:translateX(12px)}to{opacity:1;transform:none}}
+.reg-promise{list-style:none;margin:0 0 18px;padding:0;display:grid;gap:10px}
+.reg-promise li{display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.4}
+.reg-promise li::before{content:"✓";color:var(--lime);font-weight:800;flex:none}
+.step-nav{display:flex;gap:10px;margin-top:18px}
+.step-nav .btn{flex:1}
+#onboarding .step[data-step="4"] .btn-lime{margin-top:6px}
+#onboarding .step[data-step="4"] .btn-ghost{margin-top:8px}
 #login{position:fixed;inset:0;z-index:100;background:var(--black);overflow-y:auto;padding:calc(var(--st) + 20px) 20px 40px;max-width:480px;margin:0 auto}
 .avatar-pick{display:flex;align-items:center;gap:14px;margin-bottom:16px}
 
@@ -212,7 +225,10 @@ select option{background:var(--ink2);color:var(--cream)}
 #screen-run{padding:0 0 calc(var(--nav) + var(--sb) + 10px);display:flex;flex-direction:column;overflow:hidden}
 #screen-run.active{display:flex}
 .run-top{display:flex;justify-content:space-between;align-items:center;padding:4px 14px 8px}
-.minimap{height:clamp(150px,27vh,260px);margin:0 14px;border-radius:22px;overflow:hidden;border:1px solid var(--line);position:relative;flex:none}
+.minimap{height:clamp(150px,27vh,260px);margin:0 14px;border-radius:22px;overflow:hidden;border:1px solid var(--line);position:relative;flex:none;transition:height .3s ease}
+.map-collapse{position:absolute;right:10px;bottom:10px;z-index:5;background:rgba(16,17,18,.72);backdrop-filter:blur(4px)}
+#screen-run.map-expanded .minimap{height:62vh}
+#screen-run.map-expanded .run-main>:not(.run-btns){display:none}
 .run-main{flex:1;display:flex;flex-direction:column;justify-content:space-between;padding:10px 16px 0;min-height:0}
 .timer{font-size:54px;font-weight:700;text-align:center;line-height:1;font-variant-numeric:tabular-nums}
 .run-dist{text-align:center;color:var(--lime);font-family:'Space Grotesk',sans-serif}
@@ -336,36 +352,66 @@ button.chip{color:var(--cream);font-family:inherit}
 <!-- ===================== INSCRIPTION ===================== -->
 <div id="onboarding" hidden>
   <div class="brand">TERRA<span>RUN</span></div>
-  <h1>Bienvenue, futur conquérant.</h1>
-  <p class="muted" style="margin:0 0 22px">Crée ton profil. Le GPS ne sera demandé qu'au moment de ta première course ou quand tu voudras voir ta position sur la carte.</p>
-  <div class="g-box"><div id="gsiBtn"></div><div class="hint" id="gsiMsg"></div></div>
-  <div class="or">ou crée ton profil manuellement</div>
+  <div class="reg-steps" aria-hidden="true">
+    <span class="dot on" data-step="1"></span><span class="dot" data-step="2"></span><span class="dot" data-step="3"></span><span class="dot" data-step="4"></span>
+  </div>
   <form id="regForm" novalidate autocomplete="off">
-    <div class="avatar-pick">
-      <div class="avatar lg" id="avPrev">?</div>
-      <div><b>Photo de profil</b> <small>(facultatif)</small><br>
-        <label class="btn btn-ghost btn-sm" style="margin-top:8px;cursor:pointer">Choisir une photo<input type="file" id="f-avatar" accept="image/*" hidden></label></div>
+
+    <div class="step active" data-step="1">
+      <h1>Bienvenue, futur conquérant.</h1>
+      <p class="muted" style="margin:0 0 22px">Connecte-toi, ou crée ton profil avec ton e-mail. Le GPS ne sera demandé qu'au moment de ta première course ou quand tu voudras voir ta position sur la carte.</p>
+      <div class="g-box"><div id="gsiBtn"></div><div class="hint" id="gsiMsg"></div></div>
+      <div class="or">ou</div>
+      <button type="button" class="btn btn-ghost" data-action="reg-next" data-n="2">CRÉER UN PROFIL AVEC MON E-MAIL</button>
     </div>
-    <label class="f">Pseudo *<input id="f-pseudo" maxlength="20" placeholder="ex. Aya_Run" autocapitalize="off"></label>
-    <div class="err" id="e-pseudo"></div>
-    <label class="f">Pays *<select id="f-country"><option>Côte d'Ivoire</option><option>Autre pays</option></select></label>
-    <label class="f">Ville *<select id="f-city"></select></label>
-    <label class="f" id="w-cityOther" hidden>Nom de ta ville<input id="f-cityOther" maxlength="40"></label>
-    <label class="f">Région<input id="f-region" maxlength="40" placeholder="Région"></label>
-    <label class="f">Commune *<select id="f-commune"></select><input id="f-communeText" class="inp" maxlength="40" placeholder="Ta commune" hidden></label>
-    <div class="err" id="e-commune"></div>
-    <label class="f">Quartier <small>(facultatif)</small><input id="f-quartier" maxlength="40" placeholder="ex. Riviera, Angré…"></label>
-    <label class="f">Tranche d'âge *<select id="f-age">
-      <option value="">Choisir…</option><option value="u13">Moins de 13 ans</option><option value="13-15">13 – 15 ans</option><option value="16-17">16 – 17 ans</option>
-      <option value="18-24">18 – 24 ans</option><option value="25-34">25 – 34 ans</option><option value="35-44">35 – 44 ans</option><option value="45+">45 ans et plus</option></select></label>
-    <div class="err" id="e-age"></div>
-    <label class="check" id="w-parent" hidden><input type="checkbox" id="f-parent"><span>Je confirme avoir l'autorisation d'un parent ou tuteur légal. Les réglages de confidentialité resteront stricts et verrouillés.</span></label>
-    <label class="f">Niveau sportif <small>(facultatif)</small><select id="f-level"><option value="">Non précisé</option><option>Débutant</option><option>Intermédiaire</option><option>Confirmé</option><option>Expert</option></select></label>
-    <label class="check"><input type="checkbox" id="f-age-ok"><span>Je confirme que ma tranche d'âge est exacte. *</span></label>
-    <div class="err" id="e-ageok"></div>
-    <label class="check"><input type="checkbox" id="f-priv"><span>J'ai compris que mon domicile ne sera jamais affiché publiquement et que ma position en direct reste privée par défaut. *</span></label>
-    <div class="err" id="e-priv"></div>
-    <button class="btn btn-lime" type="submit">CRÉER MON PROFIL</button>
+
+    <div class="step" data-step="2">
+      <h1>Qui es-tu ?</h1>
+      <p class="muted" style="margin:0 0 18px">Ton pseudo et ta localisation servent à te classer parmi les coureurs de ta commune.</p>
+      <div class="avatar-pick">
+        <div class="avatar lg" id="avPrev">?</div>
+        <div><b>Photo de profil</b> <small>(facultatif)</small><br>
+          <label class="btn btn-ghost btn-sm" style="margin-top:8px;cursor:pointer">Choisir une photo<input type="file" id="f-avatar" accept="image/*" hidden></label></div>
+      </div>
+      <label class="f">Pseudo *<input id="f-pseudo" maxlength="20" placeholder="ex. Aya_Run" autocapitalize="off"></label>
+      <div class="err" id="e-pseudo"></div>
+      <label class="f">Pays *<select id="f-country"><option>Côte d'Ivoire</option><option>Autre pays</option></select></label>
+      <label class="f">Ville *<select id="f-city"></select></label>
+      <label class="f" id="w-cityOther" hidden>Nom de ta ville<input id="f-cityOther" maxlength="40"></label>
+      <label class="f">Région<input id="f-region" maxlength="40" placeholder="Région"></label>
+      <label class="f">Commune *<select id="f-commune"></select><input id="f-communeText" class="inp" maxlength="40" placeholder="Ta commune" hidden></label>
+      <div class="err" id="e-commune"></div>
+      <label class="f">Quartier <small>(facultatif)</small><input id="f-quartier" maxlength="40" placeholder="ex. Riviera, Angré…"></label>
+      <div class="step-nav"><button type="button" class="btn btn-ghost" data-action="reg-back">Retour</button><button type="button" class="btn btn-lime" data-action="reg-next" data-n="3">CONTINUER</button></div>
+    </div>
+
+    <div class="step" data-step="3">
+      <h1>Ton profil sportif</h1>
+      <p class="muted" style="margin:0 0 18px">Ces informations adaptent les règles de sécurité et de confidentialité à ton âge.</p>
+      <label class="f">Tranche d'âge *<select id="f-age">
+        <option value="">Choisir…</option><option value="u13">Moins de 13 ans</option><option value="13-15">13 – 15 ans</option><option value="16-17">16 – 17 ans</option>
+        <option value="18-24">18 – 24 ans</option><option value="25-34">25 – 34 ans</option><option value="35-44">35 – 44 ans</option><option value="45+">45 ans et plus</option></select></label>
+      <div class="err" id="e-age"></div>
+      <label class="check" id="w-parent" hidden><input type="checkbox" id="f-parent"><span>Je confirme avoir l'autorisation d'un parent ou tuteur légal. Les réglages de confidentialité resteront stricts et verrouillés.</span></label>
+      <label class="f">Niveau sportif <small>(facultatif)</small><select id="f-level"><option value="">Non précisé</option><option>Débutant</option><option>Intermédiaire</option><option>Confirmé</option><option>Expert</option></select></label>
+      <div class="step-nav"><button type="button" class="btn btn-ghost" data-action="reg-back">Retour</button><button type="button" class="btn btn-lime" data-action="reg-next" data-n="4">CONTINUER</button></div>
+    </div>
+
+    <div class="step" data-step="4">
+      <h1>Avant de commencer</h1>
+      <ul class="reg-promise">
+        <li>Ton domicile ne sera jamais affiché publiquement.</li>
+        <li>Ta position en direct reste privée par défaut.</li>
+        <li>Tu choisis à tout moment qui voit tes courses, dans Confidentialité.</li>
+      </ul>
+      <label class="check"><input type="checkbox" id="f-age-ok"><span>Je confirme que ma tranche d'âge est exacte. *</span></label>
+      <div class="err" id="e-ageok"></div>
+      <label class="check"><input type="checkbox" id="f-priv"><span>J'ai compris ce qui précède. *</span></label>
+      <div class="err" id="e-priv"></div>
+      <button class="btn btn-lime" type="submit">CRÉER MON PROFIL</button>
+      <button type="button" class="btn btn-ghost" data-action="reg-back">Retour</button>
+    </div>
+
   </form>
 </div>
 
@@ -413,7 +459,9 @@ button.chip{color:var(--cream);font-family:inherit}
     <section id="screen-run" class="screen" data-state="idle">
       <div class="run-top"><button type="button" class="chip" id="gpsChip" data-action="gps-enable">Activer la localisation</button>
         <button class="chip warn" data-action="open" data-id="sheet-sos"><svg class="ic" style="width:16px;height:16px"><use href="#i-sos"/></svg>URGENCE</button></div>
-      <div class="minimap"><div class="mapwrap"><div id="miniMap"></div><div class="map-loader" id="ld-miniMap"><div><div class="spin"></div>Carte…</div></div></div></div>
+      <div class="minimap"><div class="mapwrap"><div id="miniMap"></div><div class="map-loader" id="ld-miniMap"><div><div class="spin"></div>Carte…</div></div>
+        <button type="button" class="icon-btn map-collapse" data-action="toggle-run-view" aria-label="Basculer carte / statistiques"><svg class="ic"><use href="#i-layers"/></svg></button>
+      </div></div>
       <div class="run-main">
         <div><div class="timer display" id="rTime">00:00:00</div>
           <div class="run-dist"><span id="rDist">0,00</span><small>km</small></div></div>
@@ -1402,6 +1450,30 @@ function updateGeo(){
   if(abj) $('#f-commune').innerHTML='<option value="">Choisir…</option>'+Object.keys(COMMUNES).map(c=>'<option>'+c+'</option>').join('');
   if(country){ $('#f-communeText').hidden=false; $('#f-commune').hidden=true; }
 }
+let REG_STEP=1;
+function stepValid(n){
+  const setE=(id,t)=>{ $('#'+id).textContent=t||''; return !t; };
+  if(n===2){
+    const pseudo=$('#f-pseudo').value.trim();
+    const city=$('#f-city').value, abj=city==='Abidjan'&&$('#f-country').value==='Côte d\'Ivoire';
+    const commune=(abj?$('#f-commune').value:$('#f-communeText').value.trim());
+    const a=setE('e-pseudo',/^[\p{L}0-9_.\-' ]{3,20}$/u.test(pseudo)?'':'3 à 20 caractères (lettres, chiffres, _ . -).');
+    const b=setE('e-commune',commune?'':'Indique ta commune.');
+    return a&&b;
+  }
+  if(n===3){
+    const age=$('#f-age').value;
+    return setE('e-age',!age?'Choisis ta tranche d\'âge.':age==='u13'?'TERRA RUN n\'est pas disponible pour les moins de 13 ans.':(age==='13-15'||age==='16-17')&&!$('#f-parent').checked?'L\'autorisation d\'un parent ou tuteur est requise.':'');
+  }
+  return true;
+}
+function regGoStep(n){
+  if(n>REG_STEP&&!stepValid(REG_STEP)){ toast('Complète les champs obligatoires.','err'); return; }
+  REG_STEP=n;
+  document.querySelectorAll('#onboarding .step').forEach(s=>s.classList.toggle('active',+s.dataset.step===n));
+  document.querySelectorAll('#onboarding .dot').forEach(d=>d.classList.toggle('on',+d.dataset.step<=n));
+  $('#onboarding').scrollTop=0;
+}
 function submitReg(ev){
   ev.preventDefault(); let ok=true; const setE=(id,t)=>{ $('#'+id).textContent=t||''; if(t) ok=false; };
   const pseudo=$('#f-pseudo').value.trim(), city=$('#f-city').value, abj=city==='Abidjan'&&$('#f-country').value==='Côte d\'Ivoire';
@@ -1445,6 +1517,8 @@ const ACTIONS={
 
   close:el=>{ const w=el.closest('.overlay,.sheet-wrap'); if(w) closePanel(w.id); },
   'close-summary':()=>{ closePanel('ov-summary'); setTimeout(()=>go('profile'),350); },
+  'reg-next':el=>regGoStep(+el.dataset.n),
+  'reg-back':()=>regGoStep(Math.max(1,REG_STEP-1)),
   'start-from-home':()=>{ go('run'); },
   recenter:()=>{
     const v=getMap('bigMap'); if(GPS.status==='error') gpsStop();
@@ -1452,6 +1526,8 @@ const ACTIONS={
   'recenter-home':()=>{ requestGps('Pour trier les territoires selon ta distance, TERRA RUN a besoin du GPS.',()=>{ toast('Recherche de ta position…'); }); },
   boundary:showBoundary,
   'toggle-legend':()=>{ $('#legend').hidden=!$('#legend').hidden; },
+  'toggle-run-view':()=>{ $('#screen-run').classList.toggle('map-expanded');
+    setTimeout(()=>{ const v=getMap('miniMap'); if(v) v.map.invalidateSize(); },320); },
   'retry-map':el=>{ const v=Maps[el.dataset.id]; if(v){ mapLoader(v.id,'<div><div class="spin"></div>Nouvelle tentative…</div>'); v.errs=0; v.tiles.redraw(); } },
   'gps-allow':()=>{ S.settings.gpsConsent=true; persist('settings'); const cb=GPS.pending; GPS.pending=null;
     const ok=gpsStart();            // lancé directement au clic : le navigateur affiche alors sa vraie fenêtre « Autoriser la position »
@@ -1533,6 +1609,7 @@ async function onGoogleCredential(resp){
     if(info.picture){ S.tmpAvatar=info.picture; $('#avPrev').innerHTML='<img alt="" referrerpolicy="no-referrer" src="'+esc(info.picture)+'">'; }
     msg.textContent='Connecté avec Google : '+j.email+'. Complète les champs restants.';
     toast('Compte Google reconnu. Complète ton profil.');
+    regGoStep(2);
   }catch(e){ msg.textContent='Connexion Google refusée ou invalide. Réessaie.'; toast('Connexion Google échouée.','err'); }
 }
 function needsLogin(){ return !!S.profile&&S.profile.authProvider==='google'&&(!S.session||Date.now()-S.session.at>30*864e5); }
